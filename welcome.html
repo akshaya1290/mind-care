@@ -1,0 +1,1710 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MindWell - Your Mental Wellness Companion</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
+    <style>
+        :root {
+            --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --secondary-gradient: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            --success-gradient: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            --warning-gradient: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+            --shadow: 0 10px 30px rgba(0,0,0,0.1);
+            --shadow-hover: 0 15px 40px rgba(0,0,0,0.15);
+        }
+
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .card-hover {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .card-hover:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-hover);
+        }
+
+        .breathing-circle {
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            background: var(--primary-gradient);
+            transition: transform 4s ease-in-out;
+            box-shadow: 0 0 50px rgba(102, 126, 234, 0.3);
+        }
+
+        .breathing-circle.inhale {
+            transform: scale(1.3);
+        }
+
+        .breathing-circle.exhale {
+            transform: scale(0.8);
+        }
+
+        .mood-option {
+            transition: all 0.3s ease;
+        }
+
+        .mood-option:hover {
+            transform: scale(1.05);
+        }
+
+        .mood-option.selected {
+            background: var(--primary-gradient);
+            color: white;
+            transform: scale(1.05);
+        }
+
+        .loading::after {
+            content: '';
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid #ccc;
+            border-top: 2px solid #2563eb;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-left: 8px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .chat-bubble-user {
+            background-color: #e3f2fd;
+            padding: 10px;
+            border-radius: 10px;
+            margin: 5px 10px;
+            max-width: 70%;
+            align-self: flex-end;
+        }
+
+        .chat-bubble-ai {
+            background-color: #f3e8ff;
+            padding: 10px;
+            border-radius: 10px;
+            margin: 5px 10px;
+            max-width: 70%;
+            align-self: flex-start;
+        }
+
+        #chat-container {
+            max-height: 300px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            padding: 10px;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        .premium-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(0,0,0,0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 15px;
+        }
+
+        .badge-earned {
+            opacity: 1;
+            background: linear-gradient(135deg, #f6d365 0%, #fda085 100%);
+            color: white;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 font-sans">
+    <!-- Authentication Section -->
+    <div id="auth-section" class="min-h-screen flex items-center justify-center gradient-bg">
+        <div class="w-full max-w-md p-8 bg-white rounded-2xl shadow-2xl">
+            <!-- Sign In Form -->
+            <div id="signin-form" class="space-y-6">
+                <div class="text-center">
+                    <h1 class="text-4xl font-bold text-gray-800 mb-2">MindWell</h1>
+                    <p class="text-gray-600">Your Mental Wellness Companion</p>
+                </div>
+                <div id="signin-error" class="hidden p-3 bg-red-100 text-red-700 rounded-lg"></div>
+                <div>
+                    <label for="signin-email" class="block text-sm font-medium text-gray-700">Email</label>
+                    <input id="signin-email" type="email" class="mt-1 w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500" required>
+                </div>
+                <div>
+                    <label for="signin-password" class="block text-sm font-medium text-gray-700">Password</label>
+                    <input id="signin-password" type="password" class="mt-1 w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500" required>
+                </div>
+                <button onclick="signIn()" class="w-full py-3 px-4 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors font-semibold">Sign In</button>
+                <p class="text-center text-sm text-gray-600">Don't have an account? <a href="#" onclick="showSignUp()" class="text-purple-600 hover:underline">Sign up</a></p>
+            </div>
+
+            <!-- Sign Up Form -->
+            <div id="signup-form" class="space-y-6 hidden">
+                <div class="text-center">
+                    <h1 class="text-4xl font-bold text-gray-800 mb-2">Join MindWell</h1>
+                    <p class="text-gray-600">Start your wellness journey</p>
+                </div>
+                <div id="signup-error" class="hidden p-3 bg-red-100 text-red-700 rounded-lg"></div>
+                <div>
+                    <label for="signup-name" class="block text-sm font-medium text-gray-700">Username</label>
+                    <input id="signup-name" type="text" class="mt-1 w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500" required>
+                </div>
+                <div>
+                    <label for="signup-email" class="block text-sm font-medium text-gray-700">Email</label>
+                    <input id="signup-email" type="email" class="mt-1 w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500" required>
+                </div>
+                <div>
+                    <label for="signup-password" class="block text-sm font-medium text-gray-700">Password</label>
+                    <input id="signup-password" type="password" class="mt-1 w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500" required>
+                </div>
+                <div>
+                    <label for="account-type" class="block text-sm font-medium text-gray-700">Account Type</label>
+                    <select id="account-type" class="mt-1 w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500">
+                        <option value="normal">Free Account</option>
+                        <option value="premium">Premium Account</option>
+                    </select>
+                </div>
+                <button onclick="signUp()" class="w-full py-3 px-4 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors font-semibold">Create Account</button>
+                <p class="text-center text-sm text-gray-600">Already have an account? <a href="#" onclick="showSignIn()" class="text-purple-600 hover:underline">Sign in</a></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main App Section -->
+    <div id="app-section" class="hidden min-h-screen">
+        <div class="flex h-screen">
+            <!-- Sidebar -->
+            <div class="w-64 gradient-bg text-white p-6">
+                <div class="mb-8">
+                    <h2 class="text-3xl font-bold mb-2">MindWell</h2>
+                    <p class="text-purple-200" id="welcome-user">Welcome back!</p>
+                </div>
+                <nav class="space-y-2">
+                    <button onclick="showTab('dashboard')" class="nav-btn w-full text-left py-3 px-4 rounded-lg hover:bg-white hover:bg-opacity-20 transition-colors">
+                        <i class="fas fa-home mr-3"></i>Dashboard
+                    </button>
+                    <button onclick="showTab('mood')" class="nav-btn w-full text-left py-3 px-4 rounded-lg hover:bg-white hover:bg-opacity-20 transition-colors">
+                        <i class="fas fa-heart mr-3"></i>Mood Tracker
+                    </button>
+                    <button onclick="showTab('breathing')" class="nav-btn w-full text-left py-3 px-4 rounded-lg hover:bg-white hover:bg-opacity-20 transition-colors">
+                        <i class="fas fa-lungs mr-3"></i>Breathing
+                    </button>
+                    <button onclick="showTab('gratitude')" class="nav-btn w-full text-left py-3 px-4 rounded-lg hover:bg-white hover:bg-opacity-20 transition-colors">
+                        <i class="fas fa-book mr-3"></i>Gratitude
+                    </button>
+                    <button onclick="showTab('meditation')" class="nav-btn w-full text-left py-3 px-4 rounded-lg hover:bg-white hover:bg-opacity-20 transition-colors">
+                        <i class="fas fa-spa mr-3"></i>Wellness
+                    </button>
+                    <button onclick="showTab('games')" class="nav-btn w-full text-left py-3 px-4 rounded-lg hover:bg-white hover:bg-opacity-20 transition-colors">
+                        <i class="fas fa-gamepad mr-3"></i>Activities
+                    </button>
+                    <button onclick="showTab('resources')" class="nav-btn w-full text-left py-3 px-4 rounded-lg hover:bg-white hover:bg-opacity-20 transition-colors">
+                        <i class="fas fa-life-ring mr-3"></i>Resources
+                    </button>
+                    <button onclick="showTab('profile')" class="nav-btn w-full text-left py-3 px-4 rounded-lg hover:bg-white hover:bg-opacity-20 transition-colors">
+                        <i class="fas fa-user mr-3"></i>Profile
+                    </button>
+                </nav>
+                <button onclick="logOut()" class="mt-8 w-full py-3 px-4 bg-red-500 rounded-lg hover:bg-red-600 transition-colors font-semibold">
+                    <i class="fas fa-sign-out-alt mr-2"></i>Log Out
+                </button>
+            </div>
+
+            <!-- Main Content -->
+            <div class="flex-1 p-8 overflow-auto bg-gray-50">
+                <!-- Dashboard Tab -->
+                <div id="dashboard" class="tab-content space-y-6">
+                    <div class="fade-in">
+                        <h1 class="text-4xl font-bold text-gray-800 mb-2">Hello, <span id="dashboard-username">User</span>!</h1>
+                        <p class="text-gray-600 text-lg">How are you feeling today? Take a moment for yourself.</p>
+                    </div>
+
+                    <!-- Stats Grid -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 fade-in">
+                        <div class="bg-white p-6 rounded-xl shadow-lg card-hover">
+                            <div class="flex items-center">
+                                <div class="p-3 bg-blue-100 rounded-full">
+                                    <i class="fas fa-smile text-2xl text-blue-600"></i>
+                                </div>
+                                <div class="ml-4">
+                                    <h3 class="text-2xl font-bold text-gray-800" id="good-days-count">0</h3>
+                                    <p class="text-gray-600">Good Days</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bg-white p-6 rounded-xl shadow-lg card-hover">
+                            <div class="flex items-center">
+                                <div class="p-3 bg-green-100 rounded-full">
+                                    <i class="fas fa-fire text-2xl text-green-600"></i>
+                                </div>
+                                <div class="ml-4">
+                                    <h3 class="text-2xl font-bold text-gray-800" id="streak-count">0</h3>
+                                    <p class="text-gray-600">Current Streak</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bg-white p-6 rounded-xl shadow-lg card-hover">
+                            <div class="flex items-center">
+                                <div class="p-3 bg-purple-100 rounded-full">
+                                    <i class="fas fa-medal text-2xl text-purple-600"></i>
+                                </div>
+                                <div class="ml-4">
+                                    <h3 class="text-2xl font-bold text-gray-800">87%</h3>
+                                    <p class="text-gray-600">Weekly Goal</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Quick Mood Check -->
+                    <div class="bg-white p-6 rounded-xl shadow-lg card-hover fade-in">
+                        <h2 class="text-2xl font-semibold mb-4 text-gray-800">Quick Mood Check</h2>
+                        <div class="grid grid-cols-3 md:grid-cols-6 gap-4">
+                            <div class="mood-option bg-gray-50 p-4 rounded-lg text-center cursor-pointer border-2 border-transparent" onclick="selectQuickMood(this, 'happy')">
+                                <div class="text-3xl mb-2">😊</div>
+                                <div class="text-sm">Happy</div>
+                            </div>
+                            <div class="mood-option bg-gray-50 p-4 rounded-lg text-center cursor-pointer border-2 border-transparent" onclick="selectQuickMood(this, 'calm')">
+                                <div class="text-3xl mb-2">😌</div>
+                                <div class="text-sm">Calm</div>
+                            </div>
+                            <div class="mood-option bg-gray-50 p-4 rounded-lg text-center cursor-pointer border-2 border-transparent" onclick="selectQuickMood(this, 'neutral')">
+                                <div class="text-3xl mb-2">😐</div>
+                                <div class="text-sm">Neutral</div>
+                            </div>
+                            <div class="mood-option bg-gray-50 p-4 rounded-lg text-center cursor-pointer border-2 border-transparent" onclick="selectQuickMood(this, 'anxious')">
+                                <div class="text-3xl mb-2">😰</div>
+                                <div class="text-sm">Anxious</div>
+                            </div>
+                            <div class="mood-option bg-gray-50 p-4 rounded-lg text-center cursor-pointer border-2 border-transparent" onclick="selectQuickMood(this, 'sad')">
+                                <div class="text-3xl mb-2">😢</div>
+                                <div class="text-sm">Sad</div>
+                            </div>
+                            <div class="mood-option bg-gray-50 p-4 rounded-lg text-center cursor-pointer border-2 border-transparent" onclick="selectQuickMood(this, 'tired')">
+                                <div class="text-3xl mb-2">😴</div>
+                                <div class="text-sm">Tired</div>
+                            </div>
+                        </div>
+                        <textarea id="mood-note" class="mt-4 w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500" placeholder="Add a note about your mood (optional)" rows="2"></textarea>
+                        <button onclick="saveMoodEntry()" class="mt-4 px-6 py-3 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors font-semibold">Save Mood</button>
+                    </div>
+
+                    <!-- Quick Actions -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 fade-in">
+                        <div class="bg-white p-6 rounded-xl shadow-lg card-hover">
+                            <h3 class="text-xl font-semibold mb-4 text-gray-800">Quick Gratitude</h3>
+                            <textarea id="quick-gratitude" class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500" placeholder="What are you grateful for today?" rows="3"></textarea>
+                            <button onclick="saveQuickGratitude()" class="mt-3 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors">Add Entry</button>
+                        </div>
+                        <div class="bg-white p-6 rounded-xl shadow-lg card-hover">
+                            <h3 class="text-xl font-semibold mb-4 text-gray-800">Weekly Goal</h3>
+                            <input id="weekly-goal" type="text" class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500" placeholder="Set your wellness goal for this week">
+                            <button onclick="saveGoal()" class="mt-3 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">Save Goal</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Mood Tab -->
+                <div id="mood" class="tab-content hidden space-y-6">
+                    <h1 class="text-4xl font-bold text-gray-800 mb-6">Detailed Mood Tracker</h1>
+                    
+                    <div class="bg-white p-6 rounded-xl shadow-lg card-hover">
+                        <h2 class="text-2xl font-semibold mb-4 text-gray-800">How are you feeling today?</h2>
+                        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-6">
+                            <div class="mood-option bg-gray-50 p-6 rounded-lg text-center cursor-pointer border-2 border-transparent" onclick="selectDetailedMood(this, 'happy')">
+                                <div class="text-4xl mb-3">😊</div>
+                                <div class="font-semibold">Happy</div>
+                            </div>
+                            <div class="mood-option bg-gray-50 p-6 rounded-lg text-center cursor-pointer border-2 border-transparent" onclick="selectDetailedMood(this, 'excited')">
+                                <div class="text-4xl mb-3">🤩</div>
+                                <div class="font-semibold">Excited</div>
+                            </div>
+                            <div class="mood-option bg-gray-50 p-6 rounded-lg text-center cursor-pointer border-2 border-transparent" onclick="selectDetailedMood(this, 'calm')">
+                                <div class="text-4xl mb-3">😌</div>
+                                <div class="font-semibold">Calm</div>
+                            </div>
+                            <div class="mood-option bg-gray-50 p-6 rounded-lg text-center cursor-pointer border-2 border-transparent" onclick="selectDetailedMood(this, 'neutral')">
+                                <div class="text-4xl mb-3">😐</div>
+                                <div class="font-semibold">Neutral</div>
+                            </div>
+                            <div class="mood-option bg-gray-50 p-6 rounded-lg text-center cursor-pointer border-2 border-transparent" onclick="selectDetailedMood(this, 'anxious')">
+                                <div class="text-4xl mb-3">😰</div>
+                                <div class="font-semibold">Anxious</div>
+                            </div>
+                            <div class="mood-option bg-gray-50 p-6 rounded-lg text-center cursor-pointer border-2 border-transparent" onclick="selectDetailedMood(this, 'sad')">
+                                <div class="text-4xl mb-3">😢</div>
+                                <div class="font-semibold">Sad</div>
+                            </div>
+                            <div class="mood-option bg-gray-50 p-6 rounded-lg text-center cursor-pointer border-2 border-transparent" onclick="selectDetailedMood(this, 'angry')">
+                                <div class="text-4xl mb-3">😤</div>
+                                <div class="font-semibold">Angry</div>
+                            </div>
+                            <div class="mood-option bg-gray-50 p-6 rounded-lg text-center cursor-pointer border-2 border-transparent" onclick="selectDetailedMood(this, 'tired')">
+                                <div class="text-4xl mb-3">😴</div>
+                                <div class="font-semibold">Tired</div>
+                            </div>
+                            <div class="mood-option bg-gray-50 p-6 rounded-lg text-center cursor-pointer border-2 border-transparent" onclick="selectDetailedMood(this, 'stressed')">
+                                <div class="text-4xl mb-3">😫</div>
+                                <div class="font-semibold">Stressed</div>
+                            </div>
+                            <div class="mood-option bg-gray-50 p-6 rounded-lg text-center cursor-pointer border-2 border-transparent" onclick="selectDetailedMood(this, 'grateful')">
+                                <div class="text-4xl mb-3">🙏</div>
+                                <div class="font-semibold">Grateful</div>
+                            </div>
+                            <div class="mood-option bg-gray-50 p-6 rounded-lg text-center cursor-pointer border-2 border-transparent" onclick="selectDetailedMood(this, 'hopeful')">
+                                <div class="text-4xl mb-3">🌟</div>
+                                <div class="font-semibold">Hopeful</div>
+                            </div>
+                            <div class="mood-option bg-gray-50 p-6 rounded-lg text-center cursor-pointer border-2 border-transparent" onclick="selectDetailedMood(this, 'overwhelmed')">
+                                <div class="text-4xl mb-3">🤯</div>
+                                <div class="font-semibold">Overwhelmed</div>
+                            </div>
+                        </div>
+                        
+                        <div id="mood-message" class="mb-4 p-4 rounded-lg hidden"></div>
+                        
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Intensity (1-10)</label>
+                                <input type="range" id="mood-intensity" min="1" max="10" value="5" class="w-full">
+                                <div class="flex justify-between text-sm text-gray-500 mt-1">
+                                    <span>Low</span>
+                                    <span>High</span>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Notes</label>
+                                <textarea id="detailed-mood-note" class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500" placeholder="Describe what's contributing to this mood..." rows="4"></textarea>
+                            </div>
+                            <button onclick="saveDetailedMood()" class="px-6 py-3 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors font-semibold">Save Detailed Mood</button>
+                        </div>
+                    </div>
+
+                    <!-- Mood History -->
+                    <div class="bg-white p-6 rounded-xl shadow-lg card-hover">
+                        <h2 class="text-2xl font-semibold mb-4 text-gray-800">Your Mood History</h2>
+                        <div id="mood-history" class="space-y-3">
+                            <p class="text-gray-500">No mood entries yet. Start tracking your mood above!</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Breathing Tab -->
+                <div id="breathing" class="tab-content hidden space-y-6">
+                    <h1 class="text-4xl font-bold text-gray-800 mb-6">Breathing Exercises</h1>
+                    
+                    <div class="bg-white p-8 rounded-xl shadow-lg card-hover text-center">
+                        <h2 class="text-2xl font-semibold mb-6 text-gray-800">Guided Breathing Exercise</h2>
+                        <p class="text-gray-600 mb-8">Follow the circle and breathe deeply to find your center</p>
+                        
+                        <div class="flex flex-col items-center mb-8">
+                            <div class="breathing-circle flex items-center justify-center text-white text-xl font-semibold mb-6" id="breathing-circle">
+                                <span id="breathing-text">Ready</span>
+                            </div>
+                            
+                            <div class="text-center mb-6">
+                                <div class="text-3xl font-bold text-purple-600 mb-2" id="timer-display">0:00</div>
+                                <div class="text-gray-600">Cycle: <span id="cycle-count">0</span>/4</div>
+                            </div>
+                            
+                            <div class="space-x-4">
+                                <button id="start-breathing-btn" onclick="startBreathing()" class="px-8 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors font-semibold">
+                                    Start Breathing
+                                </button>
+                                <button id="stop-breathing-btn" onclick="stopBreathing()" class="px-8 py-3 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors font-semibold hidden">
+                                    Stop
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Gratitude Tab -->
+                <div id="gratitude" class="tab-content hidden space-y-6">
+                    <h1 class="text-4xl font-bold text-gray-800 mb-6">Gratitude Journal</h1>
+                    
+                    <div class="bg-white p-6 rounded-xl shadow-lg card-hover">
+                        <h2 class="text-2xl font-semibold mb-4 text-gray-800">Daily Gratitude Entry</h2>
+                        <p class="text-gray-600 mb-6">Reflect on what you're thankful for today. Research shows gratitude can improve mental health and overall well-being.</p>
+                        
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">What are you grateful for?</label>
+                                <textarea id="gratitude-input" class="w-full p-4 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500" placeholder="I'm grateful for..." rows="4"></textarea>
+                            </div>
+                            <button onclick="addGratitude()" class="px-6 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors font-semibold">
+                                <i class="fas fa-heart mr-2"></i>Add to Journal
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Gratitude History -->
+                    <div class="bg-white p-6 rounded-xl shadow-lg card-hover">
+                        <h2 class="text-2xl font-semibold mb-4 text-gray-800">Your Gratitude Entries</h2>
+                        <div id="gratitude-list" class="space-y-3 max-h-96 overflow-y-auto">
+                            <p class="text-gray-500">No gratitude entries yet. Add your first entry above!</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Meditation/Wellness Tab -->
+                <div id="meditation" class="tab-content hidden space-y-6">
+                    <h1 class="text-4xl font-bold text-gray-800 mb-6">Wellness Center</h1>
+                    
+                    <!-- AI Assistant -->
+                    <div class="bg-white p-6 rounded-xl shadow-lg card-hover">
+                        <h2 class="text-2xl font-semibold mb-4 text-gray-800">Mindful AI Assistant</h2>
+                        <p class="text-gray-600 mb-4">Talk to our AI for mental health support and guidance</p>
+                        <div id="chat-container" class="mb-4 bg-gray-50 rounded-lg min-h-48">
+                            <p class="text-gray-500 p-4">Start a conversation with the Mindful AI Assistant.</p>
+                        </div>
+                        <div class="flex space-x-2">
+                            <textarea id="assistant-input" class="flex-1 p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500" placeholder="I'm feeling anxious..." rows="2"></textarea>
+                            <button onclick="sendToAssistant()" class="px-6 py-3 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors font-semibold">Send</button>
+                        </div>
+                    </div>
+
+                    <!-- Relaxation Sounds -->
+                    <div class="bg-white p-6 rounded-xl shadow-lg card-hover">
+                        <h2 class="text-2xl font-semibold mb-4 text-gray-800">Relaxation Sounds</h2>
+                        <p class="text-gray-600 mb-6">Choose calming sounds to help you relax and meditate</p>
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                            <div class="bg-gray-50 p-4 rounded-lg">
+                                <div class="text-center mb-4">
+                                    <i class="fas fa-water text-3xl text-blue-600 mb-2"></i>
+                                    <h3 class="font-semibold">Ocean Waves</h3>
+                                    <p class="text-sm text-gray-600">Calm ocean sounds</p>
+                                </div>
+                                <iframe width="100%" height="166" src="https://www.youtube.com/embed/V1RPi2MYptM" title="Calm Ocean Waves" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                            </div>
+                            <div class="bg-gray-50 p-4 rounded-lg">
+                                <div class="text-center mb-4">
+                                    <i class="fas fa-leaf text-3xl text-green-600 mb-2"></i>
+                                    <h3 class="font-semibold">Forest Ambience</h3>
+                                    <p class="text-sm text-gray-600">Nature sounds</p>
+                                </div>
+                                <iframe width="100%" height="166" src="https://www.youtube.com/embed/yIQd2Ya0Ziw" title="Forest Ambience" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                            </div>
+                            <div class="bg-gray-50 p-4 rounded-lg">
+                                <div class="text-center mb-4">
+                                    <i class="fas fa-music text-3xl text-purple-600 mb-2"></i>
+                                    <h3 class="font-semibold">Ambient Music</h3>
+                                    <p class="text-sm text-gray-600">Peaceful melodies</p>
+                                </div>
+                                <iframe width="100%" height="166" src="https://www.youtube.com/embed/dwOyTqy3mig" title="Ambient Beats" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                            </div>
+                        </div>
+                        
+                        <!-- Premium Content -->
+                        <div id="premium-sounds" class="mt-6">
+                            <h3 class="text-lg font-semibold mb-4 text-gray-800">Premium Sounds</h3>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div class="bg-gray-50 p-4 rounded-lg relative">
+                                    <div id="zen-water-locked" class="premium-overlay hidden">
+                                        <button onclick="upgradeToPremium()" class="px-4 py-2 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 transition-colors">Upgrade to Premium</button>
+                                    </div>
+                                    <div class="text-center mb-4">
+                                        <i class="fas fa-cloud text-3xl text-blue-500 mb-2"></i>
+                                        <h4 class="font-semibold">Zen Water</h4>
+                                        <p class="text-sm text-gray-600">Deep meditation sounds</p>
+                                    </div>
+                                    <iframe width="100%" height="166" src="https://www.youtube.com/embed/A1IYf7fKdhY" title="Zen Water Sounds" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                                </div>
+                                <div class="bg-gray-50 p-4 rounded-lg relative">
+                                    <div id="healing-music-locked" class="premium-overlay hidden">
+                                        <button onclick="upgradeToPremium()" class="px-4 py-2 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 transition-colors">Upgrade to Premium</button>
+                                    </div>
+                                    <div class="text-center mb-4">
+                                        <i class="fas fa-wind text-3xl text-green-500 mb-2"></i>
+                                        <h4 class="font-semibold">Healing Music</h4>
+                                        <p class="text-sm text-gray-600">Therapeutic sounds</p>
+                                    </div>
+                                    <iframe width="100%" height="166" src="https://www.youtube.com/embed/DRFHklnN-SM" title="Deep Healing Music" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Yoga Sessions -->
+                    <div class="bg-white p-6 rounded-xl shadow-lg card-hover">
+                        <h2 class="text-2xl font-semibold mb-4 text-gray-800">Yoga & Movement</h2>
+                        <p class="text-gray-600 mb-6">Practice yoga to enhance your mental and physical wellbeing</p>
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                            <div class="bg-gray-50 p-4 rounded-lg">
+                                <div class="text-center mb-4">
+                                    <i class="fas fa-spa text-3xl text-blue-600 mb-2"></i>
+                                    <h3 class="font-semibold">Beginner Yoga</h3>
+                                    <p class="text-sm text-gray-600">15 min gentle flow</p>
+                                </div>
+                                <iframe width="100%" height="166" src="https://www.youtube.com/embed/v7AYKMP6rOE" title="Beginner Yoga" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                                <button onclick="markYogaCompleted('Beginner Yoga')" class="mt-3 w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">Mark as Completed</button>
+                            </div>
+                            <div class="bg-gray-50 p-4 rounded-lg relative">
+                                <div id="intermediate-yoga-locked" class="premium-overlay hidden">
+                                    <button onclick="upgradeToPremium()" class="px-4 py-2 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 transition-colors">Upgrade to Premium</button>
+                                </div>
+                                <div class="text-center mb-4">
+                                    <i class="fas fa-lotus text-3xl text-green-600 mb-2"></i>
+                                    <h3 class="font-semibold">Intermediate Yoga</h3>
+                                    <p class="text-sm text-gray-600">30 min practice</p>
+                                </div>
+                                <iframe width="100%" height="166" src="https://www.youtube.com/embed/XMbLY77rW3E" title="Intermediate Yoga Flow" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                                <button onclick="markYogaCompleted('Intermediate Yoga')" class="mt-3 w-full px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors">Mark as Completed</button>
+                            </div>
+                            <div class="bg-gray-50 p-4 rounded-lg relative">
+                                <div id="advanced-yoga-locked" class="premium-overlay hidden">
+                                    <button onclick="upgradeToPremium()" class="px-4 py-2 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 transition-colors">Upgrade to Premium</button>
+                                </div>
+                                <div class="text-center mb-4">
+                                    <i class="fas fa-yin-yang text-3xl text-purple-600 mb-2"></i>
+                                    <h3 class="font-semibold">Advanced Yoga</h3>
+                                    <p class="text-sm text-gray-600">45 min challenge</p>
+                                </div>
+                                <iframe width="100%" height="166" src="https://www.youtube.com/embed/1B77D51S3P0" title="Advanced Yoga Practice" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                                <button onclick="markYogaCompleted('Advanced Yoga')" class="mt-3 w-full px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors">Mark as Completed</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Games/Activities Tab -->
+                <div id="games" class="tab-content hidden space-y-6">
+                    <h1 class="text-4xl font-bold text-gray-800 mb-6">Wellness Activities</h1>
+                    
+                    <!-- Mood Forecast Game -->
+                    <div class="bg-white p-6 rounded-xl shadow-lg card-hover">
+                        <h2 class="text-2xl font-semibold mb-4 text-gray-800">Mood Forecast Game</h2>
+                        <p class="text-gray-600 mb-6">Describe your current mood like a weather report - it's a fun way to reflect on your emotions!</p>
+                        
+                        <div class="flex space-x-2 mb-6">
+                            <input id="forecast-input" type="text" class="flex-1 p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500" placeholder="e.g., Partly cloudy with chances of happiness">
+                            <button onclick="addForecast()" class="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-semibold">Submit Forecast</button>
+                        </div>
+
+                        <div id="forecast-list" class="space-y-3 max-h-64 overflow-y-auto">
+                            <p class="text-gray-500">No weather reports yet. Create your first mood forecast above!</p>
+                        </div>
+                    </div>
+
+                    <!-- Doodle Therapy -->
+                    <div class="bg-white p-6 rounded-xl shadow-lg card-hover">
+                        <h2 class="text-2xl font-semibold mb-4 text-gray-800">5-Minute Doodle Therapy</h2>
+                        <p class="text-gray-600 mb-6">Express your feelings through art - no artistic skills required! Just let your creativity flow.</p>
+                        
+                        <div class="border-2 border-dashed border-gray-300 rounded-lg p-4 text-center">
+                            <canvas id="doodle-canvas" width="500" height="300" class="border border-gray-300 rounded-lg cursor-crosshair max-w-full"></canvas>
+                            <div class="mt-4 space-x-2">
+                                <button onclick="clearCanvas()" class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors">Clear Canvas</button>
+                                <button onclick="saveArt()" class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors">Save Art</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Positive Affirmations -->
+                    <div class="bg-white p-6 rounded-xl shadow-lg card-hover">
+                        <h2 class="text-2xl font-semibold mb-4 text-gray-800">Daily Affirmations</h2>
+                        <p class="text-gray-600 mb-6">Click the button to receive a positive affirmation for your day</p>
+                        
+                        <div class="text-center">
+                            <div id="affirmation-display" class="text-xl font-semibold text-purple-600 mb-6 min-h-16 flex items-center justify-center">
+                                Click below for your daily affirmation
+                            </div>
+                            <button onclick="generateAffirmation()" class="px-8 py-3 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors font-semibold">
+                                Get New Affirmation
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Resources Tab -->
+                <div id="resources" class="tab-content hidden space-y-6">
+                    <h1 class="text-4xl font-bold text-gray-800 mb-6">Mental Health Resources</h1>
+                    
+                    <!-- Crisis Support -->
+                    <div class="bg-red-50 border border-red-200 p-6 rounded-xl">
+                        <h2 class="text-2xl font-semibold mb-4 text-red-800">Crisis Support</h2>
+                        <p class="text-red-700 mb-4">If you're in crisis or having thoughts of self-harm, please reach out for immediate help:</p>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div class="bg-white p-4 rounded-lg">
+                                <h3 class="font-semibold text-gray-800 mb-2">United States</h3>
+                                <p><strong>988 Suicide & Crisis Lifeline:</strong> Dial 988</p>
+                                <p><strong>Crisis Text Line:</strong> Text HOME to 741741</p>
+                                <p><strong>SAMHSA Helpline:</strong> 1-800-662-HELP (4357)</p>
+                            </div>
+                            <div class="bg-white p-4 rounded-lg">
+                                <h3 class="font-semibold text-gray-800 mb-2">India</h3>
+                                <p><strong>National Emergency:</strong> 112</p>
+                                <p><strong>Vandrevala Foundation:</strong> 9999 666 555</p>
+                                <p><strong>AASRA:</strong> 91-22-27546669</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Professional Help -->
+                    <div class="bg-white p-6 rounded-xl shadow-lg card-hover">
+                        <h2 class="text-2xl font-semibold mb-4 text-gray-800">Find Professional Help</h2>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div class="bg-gray-50 p-4 rounded-lg">
+                                <h3 class="font-semibold text-gray-800 mb-3">Therapy & Counseling</h3>
+                                <ul class="space-y-2">
+                                    <li><a href="https://www.psychologytoday.com" target="_blank" class="text-purple-600 hover:text-purple-800">Psychology Today - Find a Therapist</a></li>
+                                    <li><a href="https://findtreatment.gov" target="_blank" class="text-purple-600 hover:text-purple-800">SAMHSA Treatment Locator</a></li>
+                                    <li><a href="https://www.betterhelp.com" target="_blank" class="text-purple-600 hover:text-purple-800">BetterHelp - Online Therapy</a></li>
+                                    <li><a href="https://www.talkspace.com" target="_blank" class="text-purple-600 hover:text-purple-800">Talkspace - Online Therapy</a></li>
+                                </ul>
+                            </div>
+                            <div class="bg-gray-50 p-4 rounded-lg">
+                                <h3 class="font-semibold text-gray-800 mb-3">Mental Health Organizations</h3>
+                                <ul class="space-y-2">
+                                    <li><a href="https://www.nami.org" target="_blank" class="text-purple-600 hover:text-purple-800">NAMI - National Alliance on Mental Illness</a></li>
+                                    <li><a href="https://www.mhanational.org" target="_blank" class="text-purple-600 hover:text-purple-800">Mental Health America</a></li>
+                                    <li><a href="https://www.mentalhealth.gov" target="_blank" class="text-purple-600 hover:text-purple-800">MentalHealth.gov</a></li>
+                                    <li><a href="https://www.who.int/mental_health" target="_blank" class="text-purple-600 hover:text-purple-800">WHO Mental Health</a></li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Self-Help Resources -->
+                    <div class="bg-white p-6 rounded-xl shadow-lg card-hover">
+                        <h2 class="text-2xl font-semibold mb-4 text-gray-800">Self-Help Resources</h2>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div class="bg-gray-50 p-4 rounded-lg">
+                                <h3 class="font-semibold text-gray-800 mb-3">Apps & Digital Tools</h3>
+                                <ul class="space-y-2">
+                                    <li><a href="https://www.headspace.com" target="_blank" class="text-purple-600 hover:text-purple-800">Headspace - Meditation & Mindfulness</a></li>
+                                    <li><a href="https://www.calm.com" target="_blank" class="text-purple-600 hover:text-purple-800">Calm - Meditation & Sleep</a></li>
+                                    <li><a href="https://www.moodtools.org" target="_blank" class="text-purple-600 hover:text-purple-800">MoodTools - Depression Aid</a></li>
+                                    <li><a href="https://www.wysa.io" target="_blank" class="text-purple-600 hover:text-purple-800">Wysa - AI Mental Health Support</a></li>
+                                </ul>
+                            </div>
+                            <div class="bg-gray-50 p-4 rounded-lg">
+                                <h3 class="font-semibold text-gray-800 mb-3">Books & Reading</h3>
+                                <ul class="space-y-2">
+                                    <li><a href="https://www.amazon.com/Feeling-Good-New-Mood-Therapy/dp/0380810336" target="_blank" class="text-purple-600 hover:text-purple-800">Feeling Good by David D. Burns</a></li>
+                                    <li><a href="https://www.amazon.com/Mindfulness-Way-Through-Depression-Freeing/dp/1462517278" target="_blank" class="text-purple-600 hover:text-purple-800">The Mindful Way Through Depression</a></li>
+                                    <li><a href="https://www.amazon.com/Daring-Greatly-Courage-Vulnerable-Transforms/dp/1592408419" target="_blank" class="text-purple-600 hover:text-purple-800">Daring Greatly by Brené Brown</a></li>
+                                    <li><a href="https://www.amazon.com/Power-Now-Guide-Spiritual-Enlightenment/dp/1577314808" target="_blank" class="text-purple-600 hover:text-purple-800">The Power of Now by Eckhart Tolle</a></li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Profile Tab -->
+                <div id="profile" class="tab-content hidden space-y-6">
+                    <h1 class="text-4xl font-bold text-gray-800 mb-6">Your Profile</h1>
+                    
+                    <!-- User Info -->
+                    <div class="bg-white p-6 rounded-xl shadow-lg card-hover">
+                        <h2 class="text-2xl font-semibold mb-4 text-gray-800">Account Information</h2>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Username</label>
+                                <input id="profile-username" type="text" class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500" disabled>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Email</label>
+                                <input id="profile-email" type="email" class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500" disabled>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Account Type</label>
+                                <input id="profile-type" type="text" class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500" disabled>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Member Since</label>
+                                <input id="profile-created" type="text" class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500" disabled>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Stats & Achievements -->
+                    <div class="bg-white p-6 rounded-xl shadow-lg card-hover">
+                        <h2 class="text-2xl font-semibold mb-4 text-gray-800">Your Wellness Journey</h2>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                            <div class="bg-gray-50 p-4 rounded-lg text-center">
+                                <div class="text-3xl font-bold text-purple-600" id="profile-streak">0</div>
+                                <div class="text-gray-600">Day Streak</div>
+                            </div>
+                            <div class="bg-gray-50 p-4 rounded-lg text-center">
+                                <div class="text-3xl font-bold text-green-600" id="profile-moods">0</div>
+                                <div class="text-gray-600">Mood Entries</div>
+                            </div>
+                            <div class="bg-gray-50 p-4 rounded-lg text-center">
+                                <div class="text-3xl font-bold text-blue-600" id="profile-gratitude">0</div>
+                                <div class="text-gray-600">Gratitude Entries</div>
+                            </div>
+                        </div>
+                        
+                        <h3 class="text-xl font-semibold mb-4 text-gray-800">Achievements</h3>
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                            <div class="bg-gray-50 p-4 rounded-lg text-center opacity-50">
+                                <i class="fas fa-medal text-3xl text-yellow-500 mb-2"></i>
+                                <div class="font-semibold">First Step</div>
+                                <div class="text-sm text-gray-600">Complete your first activity</div>
+                            </div>
+                            <div class="bg-gray-50 p-4 rounded-lg text-center opacity-50">
+                                <i class="fas fa-fire text-3xl text-orange-500 mb-2"></i>
+                                <div class="font-semibold">7-Day Streak</div>
+                                <div class="text-sm text-gray-600">Use MindWell for 7 consecutive days</div>
+                            </div>
+                            <div class="bg-gray-50 p-4 rounded-lg text-center opacity-50">
+                                <i class="fas fa-heart text-3xl text-red-500 mb-2"></i>
+                                <div class="font-semibold">Mood Master</div>
+                                <div class="text-sm text-gray-600">Track your mood for 30 days</div>
+                            </div>
+                            <div class="bg-gray-50 p-4 rounded-lg text-center opacity-50">
+                                <i class="fas fa-star text-3xl text-blue-500 mb-2"></i>
+                                <div class="font-semibold">Gratitude Guru</div>
+                                <div class="text-sm text-gray-600">Write 50 gratitude entries</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Account Management -->
+                    <div class="bg-white p-6 rounded-xl shadow-lg card-hover">
+                        <h2 class="text-2xl font-semibold mb-4 text-gray-800">Account Management</h2>
+                        <div class="space-y-4">
+                            <div>
+                                <h3 class="text-lg font-medium text-gray-800 mb-2">Upgrade to Premium</h3>
+                                <p class="text-gray-600 mb-4">Unlock all features including advanced yoga sessions, premium meditation sounds, and personalized insights.</p>
+                                <button onclick="upgradeToPremium()" class="px-6 py-3 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 transition-colors font-semibold">
+                                    Upgrade to Premium - $4.99/month
+                                </button>
+                            </div>
+                            <div class="pt-4 border-t border-gray-200">
+                                <h3 class="text-lg font-medium text-gray-800 mb-2">Account Actions</h3>
+                                <div class="flex space-x-4">
+                                    <button onclick="exportData()" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+                                        Export My Data
+                                    </button>
+                                    <button onclick="resetAccount()" class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors">
+                                        Reset Account
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // User data and state management
+        let currentUser = null;
+        let selectedMood = null;
+        let selectedDetailedMood = null;
+        let breathingInterval = null;
+        let breathingCycle = 0;
+        let breathingSeconds = 0;
+        let isBreathing = false;
+        let canvasContext = null;
+        let isDrawing = false;
+        let lastX = 0;
+        let lastY = 0;
+
+        // Sample affirmations
+        const affirmations = [
+            "I am worthy of love and respect.",
+            "I am capable of overcoming any challenge.",
+            "I choose to focus on what I can control.",
+            "I am enough just as I am.",
+            "I am growing and learning every day.",
+            "I deserve happiness and peace.",
+            "My feelings are valid and important.",
+            "I am resilient and strong.",
+            "I choose to see the good in myself and others.",
+            "I am proud of my progress, no matter how small."
+        ];
+
+        // AI Assistant responses
+        const aiResponses = {
+            "anxious": "It's completely normal to feel anxious sometimes. Try taking a few deep breaths and focusing on the present moment. Remember, this feeling will pass.",
+            "sad": "I'm sorry you're feeling down. It might help to talk to someone you trust or engage in a comforting activity. Be gentle with yourself.",
+            "stressed": "When stress feels overwhelming, break tasks into smaller steps and focus on one thing at a time. Remember to take breaks and practice self-care.",
+            "happy": "I'm glad you're feeling happy! Savor this moment and consider what contributed to this feeling so you can revisit it later.",
+            "tired": "Rest is important for both physical and mental health. Listen to your body and give yourself permission to recharge.",
+            "overwhelmed": "When things feel overwhelming, prioritize what's most important and remember it's okay to ask for help or take a step back.",
+            "default": "Thank you for sharing how you're feeling. Remember that all emotions are valid and temporary. Is there anything specific you'd like to talk about or explore together?"
+        };
+
+        // Initialize the application
+        function initApp() {
+            // Check if user is logged in
+            const userData = localStorage.getItem('mindwell_user');
+            if (userData) {
+                currentUser = JSON.parse(userData);
+                showApp();
+            } else {
+                showAuth();
+            }
+
+            // Set up canvas for doodling
+            const canvas = document.getElementById('doodle-canvas');
+            if (canvas) {
+                canvasContext = canvas.getContext('2d');
+                canvasContext.lineWidth = 3;
+                canvasContext.lineCap = 'round';
+                canvasContext.lineJoin = 'round';
+                
+                canvas.addEventListener('mousedown', startDrawing);
+                canvas.addEventListener('mousemove', draw);
+                canvas.addEventListener('mouseup', stopDrawing);
+                canvas.addEventListener('mouseout', stopDrawing);
+                
+                canvas.addEventListener('touchstart', (e) => {
+                    e.preventDefault();
+                    const touch = e.touches[0];
+                    const mouseEvent = new MouseEvent('mousedown', {
+                        clientX: touch.clientX,
+                        clientY: touch.clientY
+                    });
+                    canvas.dispatchEvent(mouseEvent);
+                });
+                
+                canvas.addEventListener('touchmove', (e) => {
+                    e.preventDefault();
+                    const touch = e.touches[0];
+                    const mouseEvent = new MouseEvent('mousemove', {
+                        clientX: touch.clientX,
+                        clientY: touch.clientY
+                    });
+                    canvas.dispatchEvent(mouseEvent);
+                });
+                
+                canvas.addEventListener('touchend', (e) => {
+                    e.preventDefault();
+                    const mouseEvent = new MouseEvent('mouseup');
+                    canvas.dispatchEvent(mouseEvent);
+                });
+            }
+        }
+
+        // Authentication functions
+        function showSignUp() {
+            document.getElementById('signin-form').classList.add('hidden');
+            document.getElementById('signup-form').classList.remove('hidden');
+        }
+
+        function showSignIn() {
+            document.getElementById('signup-form').classList.add('hidden');
+            document.getElementById('signin-form').classList.remove('hidden');
+        }
+
+        function signUp() {
+            const name = document.getElementById('signup-name').value;
+            const email = document.getElementById('signup-email').value;
+            const password = document.getElementById('signup-password').value;
+            const accountType = document.getElementById('account-type').value;
+            
+            // Basic validation
+            if (!name || !email || !password) {
+                showError('signup-error', 'Please fill in all fields');
+                return;
+            }
+            
+            // Check if user already exists
+            const users = JSON.parse(localStorage.getItem('mindwell_users') || '[]');
+            if (users.find(user => user.email === email)) {
+                showError('signup-error', 'User with this email already exists');
+                return;
+            }
+            
+            // Create new user
+            const newUser = {
+                id: Date.now().toString(),
+                name,
+                email,
+                password, // In a real app, this would be hashed
+                accountType,
+                createdAt: new Date().toISOString(),
+                streak: 0,
+                lastLogin: null,
+                moods: [],
+                gratitudeEntries: [],
+                goals: [],
+                activities: []
+            };
+            
+            users.push(newUser);
+            localStorage.setItem('mindwell_users', JSON.stringify(users));
+            
+            // Log the user in
+            localStorage.setItem('mindwell_user', JSON.stringify(newUser));
+            currentUser = newUser;
+            showApp();
+        }
+
+        function signIn() {
+            const email = document.getElementById('signin-email').value;
+            const password = document.getElementById('signin-password').value;
+            
+            if (!email || !password) {
+                showError('signin-error', 'Please enter both email and password');
+                return;
+            }
+            
+            const users = JSON.parse(localStorage.getItem('mindwell_users') || '[]');
+            const user = users.find(u => u.email === email && u.password === password);
+            
+            if (!user) {
+                showError('signin-error', 'Invalid email or password');
+                return;
+            }
+            
+            // Update last login and streak
+            const today = new Date().toDateString();
+            const lastLogin = user.lastLogin ? new Date(user.lastLogin).toDateString() : null;
+            
+            if (lastLogin !== today) {
+                const yesterday = new Date();
+                yesterday.setDate(yesterday.getDate() - 1);
+                
+                if (lastLogin === yesterday.toDateString()) {
+                    user.streak += 1;
+                } else if (lastLogin !== today) {
+                    user.streak = 1;
+                }
+                
+                user.lastLogin = new Date().toISOString();
+                
+                // Update user in storage
+                const userIndex = users.findIndex(u => u.id === user.id);
+                users[userIndex] = user;
+                localStorage.setItem('mindwell_users', JSON.stringify(users));
+            }
+            
+            localStorage.setItem('mindwell_user', JSON.stringify(user));
+            currentUser = user;
+            showApp();
+        }
+
+        function logOut() {
+            localStorage.removeItem('mindwell_user');
+            currentUser = null;
+            showAuth();
+        }
+
+        function showAuth() {
+            document.getElementById('auth-section').classList.remove('hidden');
+            document.getElementById('app-section').classList.add('hidden');
+        }
+
+        function showApp() {
+            document.getElementById('auth-section').classList.add('hidden');
+            document.getElementById('app-section').classList.remove('hidden');
+            
+            // Update UI with user data
+            document.getElementById('welcome-user').textContent = `Welcome back, ${currentUser.name}!`;
+            document.getElementById('dashboard-username').textContent = currentUser.name;
+            document.getElementById('streak-count').textContent = currentUser.streak || 0;
+            
+            // Calculate good days (moods with rating 7+)
+            const goodDays = currentUser.moods ? currentUser.moods.filter(mood => mood.intensity >= 7).length : 0;
+            document.getElementById('good-days-count').textContent = goodDays;
+            
+            // Load profile data if on profile tab
+            if (document.getElementById('profile').classList.contains('hidden') === false) {
+                loadProfileData();
+            }
+            
+            // Show dashboard by default
+            showTab('dashboard');
+        }
+
+        // Navigation
+        function showTab(tabName) {
+            // Hide all tabs
+            const tabs = document.querySelectorAll('.tab-content');
+            tabs.forEach(tab => tab.classList.add('hidden'));
+            
+            // Show selected tab
+            document.getElementById(tabName).classList.remove('hidden');
+            
+            // Update active nav button
+            const navButtons = document.querySelectorAll('.nav-btn');
+            navButtons.forEach(btn => btn.classList.remove('bg-white', 'bg-opacity-20'));
+            
+            // Load tab-specific data
+            if (tabName === 'mood') {
+                loadMoodHistory();
+            } else if (tabName === 'gratitude') {
+                loadGratitudeList();
+            } else if (tabName === 'profile') {
+                loadProfileData();
+            }
+        }
+
+        // Mood tracking functions
+        function selectQuickMood(element, mood) {
+            // Remove selected class from all options
+            const options = document.querySelectorAll('.mood-option');
+            options.forEach(opt => opt.classList.remove('selected'));
+            
+            // Add selected class to clicked option
+            element.classList.add('selected');
+            selectedMood = mood;
+        }
+
+        function selectDetailedMood(element, mood) {
+            // Remove selected class from all options
+            const options = document.querySelectorAll('.mood-option');
+            options.forEach(opt => opt.classList.remove('selected'));
+            
+            // Add selected class to clicked option
+            element.classList.add('selected');
+            selectedDetailedMood = mood;
+            
+            // Show appropriate message based on mood
+            const messageDiv = document.getElementById('mood-message');
+            messageDiv.classList.remove('hidden');
+            
+            if (['happy', 'excited', 'calm', 'grateful', 'hopeful'].includes(mood)) {
+                messageDiv.className = 'mb-4 p-4 rounded-lg bg-green-100 text-green-800';
+                messageDiv.textContent = "It's great that you're feeling positive! Consider what contributed to this mood.";
+            } else if (['neutral'].includes(mood)) {
+                messageDiv.className = 'mb-4 p-4 rounded-lg bg-blue-100 text-blue-800';
+                messageDiv.textContent = "Everyone has neutral days. This is a good opportunity for self-reflection.";
+            } else {
+                messageDiv.className = 'mb-4 p-4 rounded-lg bg-red-100 text-red-800';
+                messageDiv.textContent = "Thank you for acknowledging how you feel. Remember that all emotions are valid and temporary.";
+            }
+        }
+
+        function saveMoodEntry() {
+            if (!selectedMood) {
+                alert('Please select a mood first');
+                return;
+            }
+            
+            const note = document.getElementById('mood-note').value;
+            const moodEntry = {
+                type: 'quick',
+                mood: selectedMood,
+                note,
+                date: new Date().toISOString()
+            };
+            
+            // Save to user data
+            if (!currentUser.moods) currentUser.moods = [];
+            currentUser.moods.push(moodEntry);
+            updateUserData();
+            
+            // Reset form
+            document.querySelectorAll('.mood-option').forEach(opt => opt.classList.remove('selected'));
+            document.getElementById('mood-note').value = '';
+            selectedMood = null;
+            
+            alert('Mood saved successfully!');
+        }
+
+        function saveDetailedMood() {
+            if (!selectedDetailedMood) {
+                alert('Please select a mood first');
+                return;
+            }
+            
+            const intensity = document.getElementById('mood-intensity').value;
+            const note = document.getElementById('detailed-mood-note').value;
+            const moodEntry = {
+                type: 'detailed',
+                mood: selectedDetailedMood,
+                intensity: parseInt(intensity),
+                note,
+                date: new Date().toISOString()
+            };
+            
+            // Save to user data
+            if (!currentUser.moods) currentUser.moods = [];
+            currentUser.moods.push(moodEntry);
+            updateUserData();
+            
+            // Reset form
+            document.querySelectorAll('.mood-option').forEach(opt => opt.classList.remove('selected'));
+            document.getElementById('mood-intensity').value = 5;
+            document.getElementById('detailed-mood-note').value = '';
+            document.getElementById('mood-message').classList.add('hidden');
+            selectedDetailedMood = null;
+            
+            alert('Mood saved successfully!');
+            loadMoodHistory();
+        }
+
+        function loadMoodHistory() {
+            const historyContainer = document.getElementById('mood-history');
+            
+            if (!currentUser.moods || currentUser.moods.length === 0) {
+                historyContainer.innerHTML = '<p class="text-gray-500">No mood entries yet. Start tracking your mood above!</p>';
+                return;
+            }
+            
+            // Sort moods by date (newest first)
+            const sortedMoods = [...currentUser.moods].sort((a, b) => new Date(b.date) - new Date(a.date));
+            
+            historyContainer.innerHTML = '';
+            sortedMoods.forEach(mood => {
+                const date = new Date(mood.date).toLocaleDateString();
+                const time = new Date(mood.date).toLocaleTimeString();
+                
+                const moodEntry = document.createElement('div');
+                moodEntry.className = 'bg-gray-50 p-4 rounded-lg';
+                
+                let moodText = '';
+                if (mood.type === 'quick') {
+                    moodText = `
+                        <div class="flex justify-between items-center">
+                            <div class="flex items-center">
+                                <span class="text-2xl mr-3">${getMoodEmoji(mood.mood)}</span>
+                                <div>
+                                    <div class="font-semibold">${mood.mood.charAt(0).toUpperCase() + mood.mood.slice(1)}</div>
+                                    <div class="text-sm text-gray-600">${date} at ${time}</div>
+                                </div>
+                            </div>
+                            ${mood.note ? `<div class="text-sm">${mood.note}</div>` : ''}
+                        </div>
+                    `;
+                } else {
+                    moodText = `
+                        <div class="flex justify-between items-center">
+                            <div class="flex items-center">
+                                <span class="text-2xl mr-3">${getMoodEmoji(mood.mood)}</span>
+                                <div>
+                                    <div class="font-semibold">${mood.mood.charAt(0).toUpperCase() + mood.mood.slice(1)} (Intensity: ${mood.intensity}/10)</div>
+                                    <div class="text-sm text-gray-600">${date} at ${time}</div>
+                                </div>
+                            </div>
+                            ${mood.note ? `<div class="text-sm">${mood.note}</div>` : ''}
+                        </div>
+                    `;
+                }
+                
+                moodEntry.innerHTML = moodText;
+                historyContainer.appendChild(moodEntry);
+            });
+        }
+
+        function getMoodEmoji(mood) {
+            const emojiMap = {
+                'happy': '😊',
+                'excited': '🤩',
+                'calm': '😌',
+                'neutral': '😐',
+                'anxious': '😰',
+                'sad': '😢',
+                'angry': '😤',
+                'tired': '😴',
+                'stressed': '😫',
+                'grateful': '🙏',
+                'hopeful': '🌟',
+                'overwhelmed': '🤯'
+            };
+            
+            return emojiMap[mood] || '😐';
+        }
+
+        // Breathing exercise functions
+        function startBreathing() {
+            if (isBreathing) return;
+            
+            isBreathing = true;
+            breathingCycle = 0;
+            breathingSeconds = 0;
+            
+            document.getElementById('start-breathing-btn').classList.add('hidden');
+            document.getElementById('stop-breathing-btn').classList.remove('hidden');
+            
+            breathingInterval = setInterval(updateBreathing, 1000);
+            updateBreathing(); // Start immediately
+        }
+
+        function stopBreathing() {
+            if (!isBreathing) return;
+            
+            isBreathing = false;
+            clearInterval(breathingInterval);
+            
+            document.getElementById('start-breathing-btn').classList.remove('hidden');
+            document.getElementById('stop-breathing-btn').classList.add('hidden');
+            
+            document.getElementById('breathing-circle').className = 'breathing-circle flex items-center justify-center text-white text-xl font-semibold mb-6';
+            document.getElementById('breathing-text').textContent = 'Ready';
+            document.getElementById('timer-display').textContent = '0:00';
+            document.getElementById('cycle-count').textContent = '0';
+        }
+
+        function updateBreathing() {
+            const circle = document.getElementById('breathing-circle');
+            const text = document.getElementById('breathing-text');
+            const timer = document.getElementById('timer-display');
+            const cycleCount = document.getElementById('cycle-count');
+            
+            breathingSeconds++;
+            
+            // Format time as m:ss
+            const minutes = Math.floor(breathingSeconds / 60);
+            const seconds = breathingSeconds % 60;
+            timer.textContent = `${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
+            
+            // Breathing pattern: 4 sec inhale, 4 sec hold, 6 sec exhale, 2 sec pause
+            const cyclePosition = breathingSeconds % 16;
+            
+            if (cyclePosition < 4) {
+                // Inhale
+                circle.classList.add('inhale');
+                circle.classList.remove('exhale');
+                text.textContent = 'Breathe In';
+            } else if (cyclePosition < 8) {
+                // Hold
+                circle.classList.remove('inhale', 'exhale');
+                text.textContent = 'Hold';
+            } else if (cyclePosition < 14) {
+                // Exhale
+                circle.classList.remove('inhale');
+                circle.classList.add('exhale');
+                text.textContent = 'Breathe Out';
+            } else {
+                // Pause
+                circle.classList.remove('inhale', 'exhale');
+                text.textContent = 'Pause';
+            }
+            
+            // Update cycle count every 16 seconds
+            if (breathingSeconds % 16 === 0) {
+                breathingCycle++;
+                cycleCount.textContent = breathingCycle;
+                
+                if (breathingCycle >= 4) {
+                    stopBreathing();
+                    alert('Breathing exercise completed! Great job taking time for mindfulness.');
+                }
+            }
+        }
+
+        // Gratitude journal functions
+        function addGratitude() {
+            const input = document.getElementById('gratitude-input');
+            const text = input.value.trim();
+            
+            if (!text) {
+                alert('Please write something you are grateful for');
+                return;
+            }
+            
+            const entry = {
+                text,
+                date: new Date().toISOString()
+            };
+            
+            if (!currentUser.gratitudeEntries) currentUser.gratitudeEntries = [];
+            currentUser.gratitudeEntries.push(entry);
+            updateUserData();
+            
+            input.value = '';
+            loadGratitudeList();
+            
+            alert('Gratitude entry added successfully!');
+        }
+
+        function saveQuickGratitude() {
+            const input = document.getElementById('quick-gratitude');
+            const text = input.value.trim();
+            
+            if (!text) {
+                alert('Please write something you are grateful for');
+                return;
+            }
+            
+            const entry = {
+                text,
+                date: new Date().toISOString()
+            };
+            
+            if (!currentUser.gratitudeEntries) currentUser.gratitudeEntries = [];
+            currentUser.gratitudeEntries.push(entry);
+            updateUserData();
+            
+            input.value = '';
+            
+            alert('Gratitude entry added successfully!');
+        }
+
+        function loadGratitudeList() {
+            const listContainer = document.getElementById('gratitude-list');
+            
+            if (!currentUser.gratitudeEntries || currentUser.gratitudeEntries.length === 0) {
+                listContainer.innerHTML = '<p class="text-gray-500">No gratitude entries yet. Add your first entry above!</p>';
+                return;
+            }
+            
+            // Sort entries by date (newest first)
+            const sortedEntries = [...currentUser.gratitudeEntries].sort((a, b) => new Date(b.date) - new Date(a.date));
+            
+            listContainer.innerHTML = '';
+            sortedEntries.forEach(entry => {
+                const date = new Date(entry.date).toLocaleDateString();
+                
+                const entryElement = document.createElement('div');
+                entryElement.className = 'bg-gray-50 p-4 rounded-lg';
+                entryElement.innerHTML = `
+                    <div class="flex justify-between items-start">
+                        <div class="flex-1">
+                            <p class="text-gray-800">${entry.text}</p>
+                            <p class="text-sm text-gray-600 mt-2">${date}</p>
+                        </div>
+                        <button onclick="deleteGratitudeEntry('${entry.date}')" class="ml-4 text-red-500 hover:text-red-700">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                `;
+                
+                listContainer.appendChild(entryElement);
+            });
+        }
+
+        function deleteGratitudeEntry(date) {
+            if (confirm('Are you sure you want to delete this gratitude entry?')) {
+                currentUser.gratitudeEntries = currentUser.gratitudeEntries.filter(entry => entry.date !== date);
+                updateUserData();
+                loadGratitudeList();
+            }
+        }
+
+        // Goals function
+        function saveGoal() {
+            const goalInput = document.getElementById('weekly-goal');
+            const goal = goalInput.value.trim();
+            
+            if (!goal) {
+                alert('Please enter a goal');
+                return;
+            }
+            
+            if (!currentUser.goals) currentUser.goals = [];
+            
+            // Check if there's already a goal for this week
+            const now = new Date();
+            const startOfWeek = new Date(now.setDate(now.getDate() - now.getDay()));
+            const endOfWeek = new Date(now.setDate(now.getDate() - now.getDay() + 6));
+            
+            const existingGoalIndex = currentUser.goals.findIndex(g => {
+                const goalDate = new Date(g.date);
+                return goalDate >= startOfWeek && goalDate <= endOfWeek;
+            });
+            
+            const goalEntry = {
+                text: goal,
+                date: new Date().toISOString(),
+                completed: false
+            };
+            
+            if (existingGoalIndex !== -1) {
+                currentUser.goals[existingGoalIndex] = goalEntry;
+            } else {
+                currentUser.goals.push(goalEntry);
+            }
+            
+            updateUserData();
+            goalInput.value = '';
+            
+            alert('Goal saved successfully!');
+        }
+
+        // Wellness/Meditation functions
+        function sendToAssistant() {
+            const input = document.getElementById('assistant-input');
+            const text = input.value.trim();
+            
+            if (!text) {
+                alert('Please enter a message');
+                return;
+            }
+            
+            // Add user message to chat
+            addChatMessage(text, 'user');
+            input.value = '';
+            
+            // Simulate AI thinking
+            setTimeout(() => {
+                // Simple response matching
+                let response = aiResponses.default;
+                
+                for (const [key, value] of Object.entries(aiResponses)) {
+                    if (text.toLowerCase().includes(key)) {
+                        response = value;
+                        break;
+                    }
+                }
+                
+                addChatMessage(response, 'ai');
+            }, 1000);
+        }
+
+        function addChatMessage(text, sender) {
+            const chatContainer = document.getElementById('chat-container');
+            
+            // Clear initial message if it exists
+            if (chatContainer.querySelector('p.text-gray-500')) {
+                chatContainer.innerHTML = '';
+            }
+            
+            const messageDiv = document.createElement('div');
+            messageDiv.className = sender === 'user' ? 'chat-bubble-user' : 'chat-bubble-ai';
+            messageDiv.textContent = text;
+            
+            chatContainer.appendChild(messageDiv);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        function upgradeToPremium() {
+            if (currentUser.accountType === 'premium') {
+                alert('You already have a premium account!');
+                return;
+            }
+            
+            if (confirm('Upgrade to Premium for $4.99/month? You will unlock exclusive content and features.')) {
+                // Update user account type
+                currentUser.accountType = 'premium';
+                
+                // Update in users array
+                const users = JSON.parse(localStorage.getItem('mindwell_users') || '[]');
+                const userIndex = users.findIndex(u => u.id === currentUser.id);
+                if (userIndex !== -1) {
+                    users[userIndex].accountType = 'premium';
+                    localStorage.setItem('mindwell_users', JSON.stringify(users));
+                }
+                
+                updateUserData();
+                
+                // Hide premium overlays
+                document.querySelectorAll('.premium-overlay').forEach(overlay => {
+                    overlay.classList.add('hidden');
+                });
+                
+                alert('Welcome to Premium! Thank you for supporting MindWell.');
+            }
+        }
+
+        function markYogaCompleted(sessionName) {
+            if (!currentUser.activities) currentUser.activities = [];
+            
+            const activity = {
+                type: 'yoga',
+                name: sessionName,
+                date: new Date().toISOString()
+            };
+            
+            currentUser.activities.push(activity);
+            updateUserData();
+            
+            alert(`Great job completing ${sessionName}!`);
+        }
+
+        // Games/Activities functions
+        function addForecast() {
+            const input = document.getElementById('forecast-input');
+            const text = input.value.trim();
+            
+            if (!text) {
+                alert('Please enter your mood forecast');
+                return;
+            }
+            
+            if (!currentUser.activities) currentUser.activities = [];
+            
+            const forecast = {
+                type: 'forecast',
+                text,
+                date: new Date().toISOString()
+            };
+            
+            currentUser.activities.push(forecast);
+            updateUserData();
+            
+            input.value = '';
+            loadForecasts();
+        }
+
+        function loadForecasts() {
+            const container = document.getElementById('forecast-list');
+            const forecasts = currentUser.activities ? 
+                currentUser.activities.filter(a => a.type === 'forecast') : [];
+            
+            if (forecasts.length === 0) {
+                container.innerHTML = '<p class="text-gray-500">No weather reports yet. Create your first mood forecast above!</p>';
+                return;
+            }
+            
+            container.innerHTML = '';
+            forecasts.forEach(forecast => {
+                const date = new Date(forecast.date).toLocaleDateString();
+                
+                const forecastElement = document.createElement('div');
+                forecastElement.className = 'bg-gray-50 p-4 rounded-lg';
+                forecastElement.innerHTML = `
+                    <div class="flex justify-between items-start">
+                        <div class="flex-1">
+                            <p class="text-gray-800">"${forecast.text}"</p>
+                            <p class="text-sm text-gray-600 mt-2">${date}</p>
+                        </div>
+                    </div>
+                `;
+                
+                container.appendChild(forecastElement);
+            });
+        }
+
+        // Canvas functions for doodle therapy
+        function startDrawing(e) {
+            isDrawing = true;
+            const rect = e.target.getBoundingClientRect();
+            lastX = e.clientX - rect.left;
+            lastY = e.clientY - rect.top;
+            
+            // Set a random color for fun
+            const hues = ['red', 'blue', 'green', 'purple', 'orange'];
+            canvasContext.strokeStyle = hues[Math.floor(Math.random() * hues.length)];
+        }
+
+        function draw(e) {
+            if (!isDrawing) return;
+            
+            const rect = e.target.getBoundingClientRect();
+            const currentX = e.clientX - rect.left;
+            const currentY = e.clientY - rect.top;
+            
+            canvasContext.beginPath();
+            canvasContext.moveTo(lastX, lastY);
+            canvasContext.lineTo(currentX, currentY);
+            canvasContext.stroke();
+            
+            lastX = currentX;
+            lastY = currentY;
+        }
+
+        function stopDrawing() {
+            isDrawing = false;
+        }
+
+        function clearCanvas() {
+            const canvas = document.getElementById('doodle-canvas');
+            canvasContext.clearRect(0, 0, canvas.width, canvas.height);
+        }
+
+        function saveArt() {
+            if (!currentUser.activities) currentUser.activities = [];
+            
+            const canvas = document.getElementById('doodle-canvas');
+            const dataURL = canvas.toDataURL('image/png');
+            
+            const art = {
+                type: 'doodle',
+                data: dataURL,
+                date: new Date().toISOString()
+            };
+            
+            currentUser.activities.push(art);
+            updateUserData();
+            
+            alert('Your artwork has been saved!');
+            clearCanvas();
+        }
+
+        function generateAffirmation() {
+            const randomIndex = Math.floor(Math.random() * affirmations.length);
+            document.getElementById('affirmation-display').textContent = affirmations[randomIndex];
+        }
+
+        // Profile functions
+        function loadProfileData() {
+            if (!currentUser) return;
+            
+            document.getElementById('profile-username').value = currentUser.name;
+            document.getElementById('profile-email').value = currentUser.email;
+            document.getElementById('profile-type').value = currentUser.accountType.charAt(0).toUpperCase() + currentUser.accountType.slice(1) + ' Account';
+            document.getElementById('profile-created').value = new Date(currentUser.createdAt).toLocaleDateString();
+            
+            document.getElementById('profile-streak').textContent = currentUser.streak || 0;
+            document.getElementById('profile-moods').textContent = currentUser.moods ? currentUser.moods.length : 0;
+            document.getElementById('profile-gratitude').textContent = currentUser.gratitudeEntries ? currentUser.gratitudeEntries.length : 0;
+            
+            // Show/hide premium content based on account type
+            if (currentUser.accountType === 'premium') {
+                document.querySelectorAll('.premium-overlay').forEach(overlay => {
+                    overlay.classList.add('hidden');
+                });
+            }
+        }
+
+        function exportData() {
+            // Create a downloadable JSON file of user data
+            const dataStr = JSON.stringify(currentUser, null, 2);
+            const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
+            
+            const exportFileDefaultName = `mindwell-data-${new Date().toISOString().split('T')[0]}.json`;
+            
+            const linkElement = document.createElement('a');
+            linkElement.setAttribute('href', dataUri);
+            linkElement.setAttribute('download', exportFileDefaultName);
+            linkElement.click();
+        }
+
+        function resetAccount() {
+            if (confirm('Are you sure you want to reset your account? This will delete all your data except your login information.')) {
+                currentUser.moods = [];
+                currentUser.gratitudeEntries = [];
+                currentUser.goals = [];
+                currentUser.activities = [];
+                currentUser.streak = 0;
+                
+                updateUserData();
+                
+                alert('Account has been reset. Your data has been cleared.');
+                loadProfileData();
+            }
+        }
+
+        // Utility functions
+        function showError(elementId, message) {
+            const errorDiv = document.getElementById(elementId);
+            errorDiv.textContent = message;
+            errorDiv.classList.remove('hidden');
+            
+            setTimeout(() => {
+                errorDiv.classList.add('hidden');
+            }, 5000);
+        }
+
+        function updateUserData() {
+            // Update current user in localStorage
+            localStorage.setItem('mindwell_user', JSON.stringify(currentUser));
+            
+            // Update user in users array
+            const users = JSON.parse(localStorage.getItem('mindwell_users') || '[]');
+            const userIndex = users.findIndex(u => u.id === currentUser.id);
+            if (userIndex !== -1) {
+                users[userIndex] = currentUser;
+                localStorage.setItem('mindwell_users', JSON.stringify(users));
+            }
+        }
+
+        // Initialize the app when the page loads
+        window.onload = initApp;
+    </script>
+</body>
+</html>

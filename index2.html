@@ -1,0 +1,849 @@
+<script type="text/javascript">
+        var gk_isXlsx = false;
+        var gk_xlsxFileLookup = {};
+        var gk_fileData = {};
+        function filledCell(cell) {
+          return cell !== '' && cell != null;
+        }
+        function loadFileData(filename) {
+        if (gk_isXlsx && gk_xlsxFileLookup[filename]) {
+            try {
+                var workbook = XLSX.read(gk_fileData[filename], { type: 'base64' });
+                var firstSheetName = workbook.SheetNames[0];
+                var worksheet = workbook.Sheets[firstSheetName];
+
+                // Convert sheet to JSON to filter blank rows
+                var jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, blankrows: false, defval: '' });
+                // Filter out blank rows (rows where all cells are empty, null, or undefined)
+                var filteredData = jsonData.filter(row => row.some(filledCell));
+
+                // Heuristic to find the header row by ignoring rows with fewer filled cells than the next row
+                var headerRowIndex = filteredData.findIndex((row, index) =>
+                  row.filter(filledCell).length >= filteredData[index + 1]?.filter(filledCell).length
+                );
+                // Fallback
+                if (headerRowIndex === -1 || headerRowIndex > 25) {
+                  headerRowIndex = 0;
+                }
+
+                // Convert filtered JSON back to CSV
+                var csv = XLSX.utils.aoa_to_sheet(filteredData.slice(headerRowIndex)); // Create a new sheet from filtered array of arrays
+                csv = XLSX.utils.sheet_to_csv(csv, { header: 1 });
+                return csv;
+            } catch (e) {
+                console.error(e);
+                return "";
+            }
+        }
+        return gk_fileData[filename] || "";
+        }
+        </script><!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Serenity - Your Mental Wellness Companion</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
+  <style>
+    .loading::after {
+      content: '';
+      display: inline-block;
+      width: 16px;
+      height: 16px;
+      border: 2px solid #ccc;
+      border-top: 2px solid #2563eb;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin-left: 8px;
+    }
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    .chat-bubble-user {
+      background-color: #e3f2fd;
+      padding: 10px;
+      border-radius: 10px;
+      margin: 5px 10px;
+      max-width: 70%;
+      align-self: flex-end;
+    }
+    .chat-bubble-ai {
+      background-color: #f3e8ff;
+      padding: 10px;
+      border-radius: 10px;
+      margin: 5px 10px;
+      max-width: 70%;
+      align-self: flex-start;
+    }
+    #chat-container {
+      max-height: 300px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      padding: 10px;
+    }
+  </style>
+</head>
+<body class="bg-gray-100 font-sans">
+  <!-- Authentication Section -->
+  <div id="auth-section" class="min-h-screen flex items-center justify-center bg-gradient-to-r from-blue-200 to-purple-200">
+    <div class="w-full max-w-md p-8 bg-white rounded-lg shadow-lg">
+      <!-- Sign In Form -->
+      <div id="signin-form" class="space-y-6">
+        <h1 class="text-3xl font-bold text-center text-gray-800">Welcome to Serenity</h1>
+        <p class="text-center text-gray-600">Your mental wellness companion</p>
+        <div>
+          <label for="signin-email" class="block text-sm font-medium text-gray-700">Email</label>
+          <input id="signin-email" type="email" class="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" required aria-required="true">
+        </div>
+        <div>
+          <label for="signin-password" class="block text-sm font-medium text-gray-700">Password</label>
+          <input id="signin-password" type="password" class="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" required aria-required="true">
+        </div>
+        <div class="flex items-center justify-between">
+          <label class="flex items-center">
+            <input type="checkbox" class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded">
+            <span class="ml-2 text-sm text-gray-600">Remember me</span>
+          </label>
+          <a href="#" class="text-sm text-blue-600 hover:underline">Forgot password?</a>
+        </div>
+        <button onclick="signIn()" class="w-full py-2 px-4 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">Sign In</button>
+        <p class="text-center text-sm text-gray-600">Don't have an account? <a href="#" onclick="showSignUp()" class="text-blue-600 hover:underline">Sign up</a></p>
+      </div>
+      <!-- Sign Up Form -->
+      <div id="signup-form" class="space-y-6 hidden">
+        <h1 class="text-3xl font-bold text-center text-gray-800">Create Account</h1>
+        <div>
+          <label for="signup-name" class="block text-sm font-medium text-gray-700">Username</label>
+          <input id="signup-name" type="text" class="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" required aria-required="true">
+        </div>
+        <div>
+          <label for="signup-email" class="block text-sm font-medium text-gray-700">Email</label>
+          <input id="signup-email" type="email" class="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" required aria-required="true">
+        </div>
+        <div>
+          <label for="signup-password" class="block text-sm font-medium text-gray-700">Password</label>
+          <input id="signup-password" type="password" class="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" required aria-required="true">
+        </div>
+        <div>
+          <label for="signup-confirm-password" class="block text-sm font-medium text-gray-700">Confirm Password</label>
+          <input id="signup-confirm-password" type="password" class="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" required aria-required="true">
+        </div>
+        <div>
+          <label for="account-type" class="block text-sm font-medium text-gray-700">Account Type</label>
+          <select id="account-type" class="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" aria-required="true">
+            <option value="normal">Normal (Free)</option>
+            <option value="premium">Premium (Subscription)</option>
+          </select>
+        </div>
+        <button onclick="signUp()" class="w-full py-2 px-4 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">Create Account</button>
+        <p class="text-center text-sm text-gray-600">Already have an account? <a href="#" onclick="showSignIn()" class="text-blue-600 hover:underline">Sign in</a></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dashboard Section -->
+  <div id="dashboard-section" class="hidden">
+    <div class="flex h-screen">
+      <!-- Sidebar -->
+      <div class="w-64 bg-gray-800 text-white p-6">
+        <h2 class="text-2xl font-bold mb-6">Serenity</h2>
+        <nav class="space-y-2">
+          <a href="#" onclick="showTab('dashboard')" class="block py-2 px-4 rounded hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500">Dashboard</a>
+          <a href="#" onclick="showTab('mood')" class="block py-2 px-4 rounded hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500">Mood</a>
+          <a href="#" onclick="showTab('meditation')" class="block py-2 px-4 rounded hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500">Meditation & Yoga</a>
+          <a href="#" onclick="showTab('resources')" class="block py-2 px-4 rounded hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500">Resources</a>
+          <a href="#" onclick="showTab('profile')" class="block py-2 px-4 rounded hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500">Profile</a>
+        </nav>
+        <button onclick="logOut()" class="mt-6 w-full py-2 px-4 bg-red-600 rounded hover:bg-red-700 focus:ring-2 focus:ring-red-500 focus:ring-offset-2">Log Out</button>
+      </div>
+      <!-- Main Content -->
+      <div class="flex-1 p-8 overflow-auto">
+        <!-- Dashboard Tab -->
+        <div id="dashboard" class="space-y-8">
+          <h1 class="text-3xl font-bold text-gray-800">Hello, <span id="dashboard-username">User</span>!</h1>
+          <p class="text-gray-600">How are you feeling today? Take a moment for yourself.</p>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="bg-white p-6 rounded-lg shadow">
+              <i class="fas fa-user-circle text-4xl text-blue-600" aria-hidden="true"></i>
+              <h3 id="card-username" class="mt-2 text-lg font-semibold">User</h3>
+              <p id="account-status" class="text-gray-600">Normal Account</p>
+              <a id="upgrade-link" href="#" onclick="upgradeToPremium()" class="text-sm text-blue-600 hover:underline hidden">Upgrade to Premium</a>
+            </div>
+            <div class="bg-white p-6 rounded-lg shadow">
+              <i class="fas fa-smile text-4xl text-green-600" aria-hidden="true"></i>
+              <h3 class="mt-2 text-lg font-semibold">14</h3>
+              <p class="text-gray-600">Good Days</p>
+            </div>
+            <div class="bg-white p-6 rounded-lg shadow">
+              <i class="fas fa-medal text-4xl text-purple-600" aria-hidden="true"></i>
+              <h3 class="mt-2 text-lg font-semibold">87%</h3>
+              <p class="text-gray-600">Weekly Goal</p>
+            </div>
+          </div>
+          <!-- Mood Tracker -->
+          <div class="bg-white p-6 rounded-lg shadow">
+            <h2 class="text-xl font-semibold mb-4">How are you feeling today?</h2>
+            <a href="#" onclick="showTab('mood')" class="text-blue-600 hover:underline">View History</a>
+            <p class="text-gray-600 mt-2">Select your current mood to track your emotional wellbeing</p>
+            <div class="grid grid-cols-2 md:grid-cols-5 gap-4 mt-4">
+              <button onclick="saveMood('Excited')" class="p-4 bg-blue-100 rounded-lg text-center hover:bg-blue-200 focus:ring-2 focus:ring-blue-500">😊 Excited</button>
+              <button onclick="saveMood('Good')" class="p-4 bg-green-100 rounded-lg text-center hover:bg-green-200 focus:ring-2 focus:ring-blue-500">🙂 Good</button>
+              <button onclick="saveMood('Neutral')" class="p-4 bg-gray-100 rounded-lg text-center hover:bg-gray-200 focus:ring-2 focus:ring-blue-500">😐 Neutral</button>
+              <button onclick="saveMood('Tired')" class="p-4 bg-yellow-100 rounded-lg text-center hover:bg-yellow-200 focus:ring-2 focus:ring-blue-500">😴 Tired</button>
+              <button onclick="saveMood('Stressed')" class="p-4 bg-red-100 rounded-lg text-center hover:bg-red-200 focus:ring-2 focus:ring-blue-500">😰 Stressed</button>
+            </div>
+            <textarea id="mood-note" class="mt-4 w-full p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Add a note (optional)" aria-label="Mood note"></textarea>
+            <button onclick="saveMoodEntry()" class="mt-4 py-2 px-4 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:ring-2 focus:ring-blue-500">Save Mood Entry</button>
+          </div>
+          <!-- Breathing Exercise -->
+          <div class="bg-white p-6 rounded-lg shadow">
+            <h2 class="text-xl font-semibold mb-4">Breathing Exercise</h2>
+            <p class="text-gray-600">Take a moment to focus on your breathing</p>
+            <div class="mt-4 text-center">
+              <p id="breathing-text" class="text-2xl font-semibold">Inhale</p>
+              <p id="breathing-count" class="text-4xl font-bold">4</p>
+              <p id="breathing-cycle" class="text-gray-600">Cycle: 0/4</p>
+              <p id="breathing-time" class="text-gray-600">Time: 0:00</p>
+              <button id="breathing-btn" onclick="toggleBreathing()" class="mt-4 py-2 px-4 bg-green-600 text-white rounded-md hover:bg-green-700 focus:ring-2 focus:ring-green-500">Start</button>
+            </div>
+          </div>
+          <!-- Gratitude Journal -->
+          <div class="bg-white p-6 rounded-lg shadow">
+            <h2 class="text-xl font-semibold mb-4">Gratitude Journal</h2>
+            <p class="text-gray-600">Reflect on what you're thankful for today</p>
+            <textarea id="gratitude-entry" class="mt-4 w-full p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Write about something you're grateful for..." aria-label="Gratitude entry"></textarea>
+            <button onclick="saveGratitude()" class="mt-4 py-2 px-4 bg-purple-600 text-white rounded-md hover:bg-purple-700 focus:ring-2 focus:ring-purple-500">Save Entry</button>
+          </div>
+        </div>
+        <!-- Mood Tab -->
+        <div id="mood" class="space-y-8 hidden">
+          <h1 class="text-3xl font-bold text-gray-800">Mood History</h1>
+          <div id="mood-history" class="bg-white p-6 rounded-lg shadow">
+            <p class="text-gray-600">No mood entries yet.</p>
+          </div>
+        </div>
+        <!-- Meditation & Yoga Tab -->
+        <div id="meditation" class="space-y-8 hidden">
+          <h1 class="text-3xl font-bold text-gray-800">Meditation & Yoga</h1>
+          <div class="bg-white p-6 rounded-lg shadow">
+            <h2 class="text-xl font-semibold mb-4">Mindful AI Assistant</h2>
+            <p class="text-gray-600">Talk to our AI for mental health support</p>
+            <div id="chat-container" class="mt-4"></div>
+            <div class="flex mt-4">
+              <textarea id="assistant-input" class="w-full p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="I'm feeling anxious..." aria-label="Mindful AI assistant input"></textarea>
+              <button onclick="sendToAssistant()" class="ml-2 py-2 px-4 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:ring-2 focus:ring-blue-500">Send</button>
+            </div>
+          </div>
+          <div class="bg-white p-6 rounded-lg shadow">
+            <h2 class="text-xl font-semibold mb-4">Relaxation Sounds</h2>
+            <p class="text-gray-600">Choose a sound to relax to</p>
+            <div id="relaxation-sounds" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div class="p-4 bg-gray-100 rounded-lg relative">
+                <i class="fas fa-water text-2xl text-blue-600" aria-hidden="true"></i>
+                <p class="mt-2 font-semibold">Calm Ocean Waves</p>
+                <p class="text-gray-600">Nature Sounds</p>
+                <div class="loading hidden" id="ocean-loading">Loading...</div>
+                <iframe width="100%" height="166" src="https://www.youtube.com/embed/V1RPi2MYptM" title="Calm Ocean Waves" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen onload="this.previousElementSibling.classList.add('hidden')"></iframe>
+              </div>
+              <div class="p-4 bg-gray-100 rounded-lg relative">
+                <i class="fas fa-leaf text-2xl text-green-600" aria-hidden="true"></i>
+                <p class="mt-2 font-semibold">Forest Ambience</p>
+                <p class="text-gray-600">Nature Sounds</p>
+                <div class="loading hidden" id="forest-loading">Loading...</div>
+                <iframe width="100%" height="166" src="https://www.youtube.com/embed/yIQd2Ya0Ziw" title="Forest Ambience" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen onload="this.previousElementSibling.classList.add('hidden')"></iframe>
+              </div>
+              <div class="p-4 bg-gray-100 rounded-lg relative">
+                <i class="fas fa-music text-2xl text-purple-600" aria-hidden="true"></i>
+                <p class="mt-2 font-semibold">Ambient Beats</p>
+                <p class="text-gray-600">Calm Music</p>
+                <div class="loading hidden" id="ambient-loading">Loading...</div>
+                <iframe width="100%" height="166" src="https://www.youtube.com/embed/dwOyTqy3mig" title="Ambient Beats" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen onload="this.previousElementSibling.classList.add('hidden')"></iframe>
+              </div>
+              <!-- Premium-only tracks -->
+              <div class="p-4 bg-gray-100 rounded-lg relative" id="zen-water">
+                <i class="fas fa-cloud text-2xl text-blue-500" aria-hidden="true"></i>
+                <p class="mt-2 font-semibold">Zen Water Sounds</p>
+                <p class="text-gray-600">Relaxing Zen</p>
+                <div id="zen-water-locked" class="absolute inset-0 bg-gray-500 bg-opacity-50 flex items-center justify-center hidden">
+                  <button onclick="upgradeToPremium()" class="py-2 px-4 bg-blue-600 text-white rounded-md focus:ring-2 focus:ring-blue-500">Upgrade to Premium</button>
+                </div>
+                <div class="loading hidden" id="zen-water-loading">Loading...</div>
+                <iframe width="100%" height="166" src="https://www.youtube.com/embed/A1IYf7fKdhY" title="Zen Water Sounds" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen onload="this.previousElementSibling.classList.add('hidden')"></iframe>
+              </div>
+              <div class="p-4 bg-gray-100 rounded-lg relative" id="healing-music">
+                <i class="fas fa-wind text-2xl text-green-500" aria-hidden="true"></i>
+                <p class="mt-2 font-semibold">Deep Healing Music</p>
+                <p class="text-gray-600">Meditation Ambient</p>
+                <div id="healing-music-locked" class="absolute inset-0 bg-gray-500 bg-opacity-50 flex items-center justify-center hidden">
+                  <button onclick="upgradeToPremium()" class="py-2 px-4 bg-blue-600 text-white rounded-md focus:ring-2 focus:ring-blue-500">Upgrade to Premium</button>
+                </div>
+                <div class="loading hidden" id="healing-music-loading">Loading...</div>
+                <iframe width="100%" height="166" src="https://www.youtube.com/embed/DRFHklnN-SM" title="Deep Healing Music" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen onload="this.previousElementSibling.classList.add('hidden')"></iframe>
+              </div>
+              <div class="p-4 bg-gray-100 rounded-lg relative" id="positive-energy">
+                <i class="fas fa-sun text-2xl text-yellow-500" aria-hidden="true"></i>
+                <p class="mt-2 font-semibold">Positive Energy</p>
+                <p class="text-gray-600">30 Min Meditation</p>
+                <div id="positive-energy-locked" class="absolute inset-0 bg-gray-500 bg-opacity-50 flex items-center justify-center hidden">
+                  <button onclick="upgradeToPremium()" class="py-2 px-4 bg-blue-600 text-white rounded-md focus:ring-2 focus:ring-blue-500">Upgrade to Premium</button>
+                </div>
+                <div class="loading hidden" id="positive-energy-loading">Loading...</div>
+                <iframe width="100%" height="166" src="https://www.youtube.com/embed/YRJ6xoiRcpQ" title="Positive Energy" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen onload="this.previousElementSibling.classList.add('hidden')"></iframe>
+              </div>
+              <div class="p-4 bg-gray-100 rounded-lg relative" id="nature-relaxation">
+                <i class="fas fa-mountain text-2xl text-purple-500" aria-hidden="true"></i>
+                <p class="mt-2 font-semibold">Nature Relaxation</p>
+                <p class="text-gray-600">Beautiful Music</p>
+                <div id="nature-relaxation-locked" class="absolute inset-0 bg-gray-500 bg-opacity-50 flex items-center justify-center hidden">
+                  <button onclick="upgradeToPremium()" class="py-2 px-4 bg-blue-600 text-white rounded-md focus:ring-2 focus:ring-blue-500">Upgrade to Premium</button>
+                </div>
+                <div class="loading hidden" id="nature-relaxation-loading">Loading...</div>
+                <iframe width="100%" height="166" src="https://www.youtube.com/embed/6ULZxaJpA4A" title="Nature Relaxation" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen onload="this.previousElementSibling.classList.add('hidden')"></iframe>
+              </div>
+            </div>
+          </div>
+          <!-- Yoga Sessions -->
+          <div class="bg-white p-6 rounded-lg shadow">
+            <h2 class="text-xl font-semibold mb-4">Yoga Sessions</h2>
+            <p class="text-gray-600">Practice yoga to enhance your mental and physical wellbeing</p>
+            <div id="yoga-sessions" class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
+              <div class="p-4 bg-gray-100 rounded-lg relative">
+                <i class="fas fa-spa text-2xl text-blue-600" aria-hidden="true"></i>
+                <p class="mt-2 font-semibold">Beginner Yoga</p>
+                <p class="text-gray-600">15 Min Gentle Flow</p>
+                <div class="loading hidden" id="beginner-yoga-loading">Loading...</div>
+                <iframe width="100%" height="166" src="https://www.youtube.com/embed/v7AYKMP6rOE" title="Beginner Yoga" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen onload="this.previousElementSibling.classList.add('hidden')"></iframe>
+                <button onclick="markYogaCompleted('Beginner Yoga')" class="mt-2 py-1 px-3 bg-blue-600 text-white rounded hover:bg-blue-700 focus:ring-2 focus:ring-blue-500">Mark as Completed</button>
+              </div>
+              <div class="p-4 bg-gray-100 rounded-lg relative" id="intermediate-yoga">
+                <i class="fas fa-lotus text-2xl text-green-600" aria-hidden="true"></i>
+                <p class="mt-2 font-semibold">Intermediate Yoga Flow</p>
+                <p class="text-gray-600">30 Min Practice</p>
+                <div id="intermediate-yoga-locked" class="absolute inset-0 bg-gray-500 bg-opacity-50 flex items-center justify-center hidden">
+                  <button onclick="upgradeToPremium()" class="py-2 px-4 bg-blue-600 text-white rounded-md focus:ring-2 focus:ring-blue-500">Upgrade to Premium</button>
+                </div>
+                <div class="loading hidden" id="intermediate-yoga-loading">Loading...</div>
+                <iframe width="100%" height="166" src="https://www.youtube.com/embed/XMbLY77rW3E" title="Intermediate Yoga Flow" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen onload="this.previousElementSibling.classList.add('hidden')"></iframe>
+                <button onclick="markYogaCompleted('Intermediate Yoga Flow')" class="mt-2 py-1 px-3 bg-green-600 text-white rounded hover:bg-green-700 focus:ring-2 focus:ring-green-500">Mark as Completed</button>
+              </div>
+              <div class="p-4 bg-gray-100 rounded-lg relative" id="advanced-yoga">
+                <i class="fas fa-yin-yang text-2xl text-purple-600" aria-hidden="true"></i>
+                <p class="mt-2 font-semibold">Advanced Yoga Practice</p>
+                <p class="text-gray-600">45 Min Challenge</p>
+                <div id="advanced-yoga-locked" class="absolute inset-0 bg-gray-500 bg-opacity-50 flex items-center justify-center hidden">
+                  <button onclick="upgradeToPremium()" class="py-2 px-4 bg-blue-600 text-white rounded-md focus:ring-2 focus:ring-blue-500">Upgrade to Premium</button>
+                </div>
+                <div class="loading hidden" id="advanced-yoga-loading">Loading...</div>
+                <iframe width="100%" height="166" src="https://www.youtube.com/embed/1B77D51S3P0" title="Advanced Yoga Practice" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen onload="this.previousElementSibling.classList.add('hidden')"></iframe>
+                <button onclick="markYogaCompleted('Advanced Yoga Practice')" class="mt-2 py-1 px-3 bg-purple-600 text-white rounded hover:bg-purple-700 focus:ring-2 focus:ring-purple-500">Mark as Completed</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!-- Resources Tab -->
+        <div id="resources" class="space-y-8 hidden">
+          <h1 class="text-3xl font-bold text-gray-800">Wellness Resources</h1>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="bg-white p-6 rounded-lg shadow relative">
+              <i class="fas fa-book text-4xl text-blue-600" aria-hidden="true"></i>
+              <h3 class="mt-2 text-lg font-semibold">Guided Journals</h3>
+              <p class="text-gray-600">Express your thoughts with our guided journaling prompts</p>
+              <div id="journal-locked" class="absolute inset-0 bg-gray-500 bg-opacity-50 flex items-center justify-center hidden">
+                <button onclick="upgradeToPremium()" class="py-2 px-4 bg-blue-600 text-white rounded-md focus:ring-2 focus:ring-blue-500">Upgrade to Premium</button>
+              </div>
+              <button onclick="openJournalPrompt()" class="mt-4 py-2 px-4 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:ring-2 focus:ring-blue-500">Start Journaling</button>
+            </div>
+            <div class="bg-white p-6 rounded-lg shadow">
+              <i class="fas fa-moon text-4xl text-purple-600" aria-hidden="true"></i>
+              <h3 class="mt-2 text-lg font-semibold">Sleep Stories</h3>
+              <p class="text-gray-600">Drift off to sleep with our calming bedtime stories</p>
+              <button onclick="openSleepStories()" class="mt-4 py-2 px-4 bg-purple-600 text-white rounded-md hover:bg-purple-700 focus:ring-2 focus:ring-purple-500">Listen Now</button>
+            </div>
+            <div class="bg-white p-6 rounded-lg shadow">
+              <i class="fas fa-heart text-4xl text-red-600" aria-hidden="true"></i>
+              <h3 class="mt-2 text-lg font-semibold">Self-Care</h3>
+              <p class="text-gray-600">Discover practices to nurture your mind and body</p>
+              <button onclick="openSelfCare()" class="mt-4 py-2 px-4 bg-red-600 text-white rounded-md hover:bg-red-700 focus:ring-2 focus:ring-red-500">Explore</button>
+            </div>
+          </div>
+          <!-- Mental Wellness Playlists -->
+          <div class="bg-white p-6 rounded-lg shadow">
+            <h2 class="text-xl font-semibold mb-4">Mental Wellness Playlists</h2>
+            <div class="space-y-6">
+              <div class="relative">
+                <h3 class="text-lg font-semibold">Mental Health ☁️</h3>
+                <div class="loading hidden" id="playlist-1-loading">Loading...</div>
+                <iframe style="border-radius:12px" src="https://open.spotify.com/embed/playlist/2pf4W9bfzSnbxqjaXEQUQy?utm_source=generator" width="100%" height="352" frameBorder="0" allowfullscreen="" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy" onload="this.previousElementSibling.classList.add('hidden')"></iframe>
+              </div>
+              <div class="relative">
+                <h3 class="text-lg font-semibold">Mental Health Playlist by Kerri Rose Cupit</h3>
+                <div class="loading hidden" id="playlist-2-loading">Loading...</div>
+                <iframe style="border-radius:12px" src="https://open.spotify.com/embed/playlist/4U8LbJW7egF3rNoTB8oKoO?utm_source=generator" width="100%" height="352" frameBorder="0" allowfullscreen="" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy" onload="this.previousElementSibling.classList.add('hidden')"></iframe>
+              </div>
+              <div class="relative" id="playlist-3">
+                <h3 class="text-lg font-semibold">Take Care of Your Mental Health with Music</h3>
+                <div id="playlist-3-locked" class="absolute inset-0 bg-gray-500 bg-opacity-50 flex items-center justify-center hidden">
+                  <button onclick="upgradeToPremium()" class="py-2 px-4 bg-blue-600 text-white rounded-md focus:ring-2 focus:ring-blue-500">Upgrade to Premium</button>
+                </div>
+                <div class="loading hidden" id="playlist-3-loading">Loading...</div>
+                <iframe style="border-radius:12px" src="https://open.spotify.com/embed/playlist/2Ed0OqW44rLouBFQZJ68AU?utm_source=generator" width="100%" height="352" frameBorder="0" allowfullscreen="" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy" onload="this.previousElementSibling.classList.add('hidden')"></iframe>
+              </div>
+              <div class="relative" id="playlist-4">
+                <h3 class="text-lg font-semibold">Mental Health, Recovery & Healing Journey</h3>
+                <div id="playlist-4-locked" class="absolute inset-0 bg-gray-500 bg-opacity-50 flex items-center justify-center hidden">
+                  <button onclick="upgradeToPremium()" class="py-2 px-4 bg-blue-600 text-white rounded-md focus:ring-2 focus:ring-blue-500">Upgrade to Premium</button>
+                </div>
+                <div class="loading hidden" id="playlist-4-loading">Loading...</div>
+                <iframe style="border-radius:12px" src="https://open.spotify.com/embed/playlist/71bNGfMH2WnBrWUNH8oj0V?utm_source=generator" width="100%" height="352" frameBorder="0" allowfullscreen="" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy" onload="this.previousElementSibling.classList.add('hidden')"></iframe>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!-- Profile Tab -->
+        <div id="profile" class="space-y-8 hidden">
+          <h1 class="text-3xl font-bold text-gray-800">Profile</h1>
+          <div class="bg-white p-6 rounded-lg shadow">
+            <h2 class="text-xl font-semibold mb-4">User Information</h2>
+            <p><strong>Username:</strong> <span id="profile-username">User</span></p>
+            <p><strong>Email:</strong> <span id="profile-email">user@example.com</span></p>
+            <p><strong>Account Type:</strong> <span id="profile-account-type">Normal</span></p>
+            <p id="premium-info" class="text-gray-600 mt-2 hidden">Premium accounts include a subscription fee for access to exclusive features like additional meditation tracks, yoga sessions, and guided journals. For pricing details, visit <a href="https://serenity.app/upgrade" target="_blank" class="text-blue-600 hover:underline">serenity.app/upgrade</a>.</p>
+            <button onclick="editProfile()" class="mt-4 py-2 px-4 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:ring-2 focus:ring-blue-500">Edit Profile</button>
+            <button id="upgrade-btn" onclick="upgradeToPremium()" class="mt-4 ml-4 py-2 px-4 bg-green-600 text-white rounded-md hover:bg-green-700 focus:ring-2 focus:ring-green-500 hidden">Upgrade to Premium</button>
+          </div>
+          <!-- Progress Tracker -->
+          <div class="bg-white p-6 rounded-lg shadow">
+            <h2 class="text-xl font-semibold mb-4">Progress Tracker</h2>
+            <p class="text-gray-600">Track your mental wellness journey</p>
+            <div class="mt-4">
+              <p><strong>Mood Entries:</strong> <span id="mood-count">0</span></p>
+              <p><strong>Gratitude Entries:</strong> <span id="gratitude-count">0</span></p>
+              <p><strong>Meditations Completed:</strong> <span id="meditation-count">0</span></p>
+              <p><strong>Yoga Sessions Completed:</strong> <span id="yoga-count">0</span></p>
+              <p><strong>AI Assistant Interactions:</strong> <span id="assistant-count">0</span></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Initialize state
+    let currentTab = 'dashboard';
+    let breathingInterval = null;
+    let breathingCycle = 0;
+    let breathingTime = 0;
+    let moodHistory = [];
+    let gratitudeEntries = [];
+    let meditationCount = 0;
+    let yogaCount = 0;
+    let assistantCount = 0;
+    let chatHistory = [];
+    let selectedMood = null;
+    let user = { username: 'User', email: 'user@example.com', accountType: 'normal' };
+
+    // Load data from localStorage
+    function loadData() {
+      try {
+        const storedUser = localStorage.getItem('serenityUser');
+        if (storedUser) user = JSON.parse(storedUser);
+        const storedMoods = localStorage.getItem('moodHistory');
+        if (storedMoods) moodHistory = JSON.parse(storedMoods);
+        const storedGratitude = localStorage.getItem('gratitudeEntries');
+        if (storedGratitude) gratitudeEntries = JSON.parse(storedGratitude);
+        const storedMeditation = localStorage.getItem('meditationCount');
+        if (storedMeditation) meditationCount = parseInt(storedMeditation);
+        const storedYoga = localStorage.getItem('yogaCount');
+        if (storedYoga) yogaCount = parseInt(storedYoga);
+        const storedAssistant = localStorage.getItem('assistantCount');
+        if (storedAssistant) assistantCount = parseInt(storedAssistant);
+        const storedChat = localStorage.getItem('chatHistory');
+        if (storedChat) chatHistory = JSON.parse(storedChat);
+      } catch (e) {
+        console.error('Error loading data from localStorage:', e);
+      }
+    }
+
+    // Save data to localStorage
+    function saveData() {
+      try {
+        localStorage.setItem('serenityUser', JSON.stringify(user));
+        localStorage.setItem('moodHistory', JSON.stringify(moodHistory));
+        localStorage.setItem('gratitudeEntries', JSON.stringify(gratitudeEntries));
+        localStorage.setItem('meditationCount', meditationCount);
+        localStorage.setItem('yogaCount', yogaCount);
+        localStorage.setItem('assistantCount', assistantCount);
+        localStorage.setItem('chatHistory', JSON.stringify(chatHistory));
+      } catch (e) {
+        console.error('Error saving data to localStorage:', e);
+      }
+    }
+
+    // Validate email format
+    function isValidEmail(email) {
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      return emailRegex.test(email);
+    }
+
+    // Ensure DOM is loaded
+    document.addEventListener('DOMContentLoaded', () => {
+      console.log('DOM loaded, initializing app');
+      loadData();
+      updateUserInfo();
+      updateAccountFeatures();
+      updateMoodHistory();
+      updateChatHistory();
+      document.getElementById('mood-count').textContent = moodHistory.length;
+      document.getElementById('gratitude-count').textContent = gratitudeEntries.length;
+      document.getElementById('meditation-count').textContent = meditationCount;
+      document.getElementById('yoga-count').textContent = yogaCount;
+      document.getElementById('assistant-count').textContent = assistantCount;
+      showTab('dashboard');
+      // Show loading states for embeds
+      document.querySelectorAll('#relaxation-sounds .loading, #yoga-sessions .loading, #resources .loading').forEach(el => el.classList.remove('hidden'));
+    });
+
+    function showSignUp() {
+      console.log('Showing sign-up form');
+      document.getElementById('signin-form').classList.add('hidden');
+      document.getElementById('signup-form').classList.remove('hidden');
+    }
+
+    function showSignIn() {
+      console.log('Showing sign-in form');
+      document.getElementById('signup-form').classList.add('hidden');
+      document.getElementById('signin-form').classList.remove('hidden');
+    }
+
+    function signIn() {
+      const email = document.getElementById('signin-email').value.trim();
+      const password = document.getElementById('signin-password').value;
+      if (!email || !password) {
+        alert('Please fill in all fields.');
+        return;
+      }
+      if (!isValidEmail(email)) {
+        alert('Please enter a valid email address.');
+        return;
+      }
+      if (password.length < 8) {
+        alert('Password must be at least 8 characters long.');
+        return;
+      }
+      console.log('Sign-in successful, showing dashboard');
+      user.email = email;
+      saveData();
+      document.getElementById('auth-section').classList.add('hidden');
+      document.getElementById('dashboard-section').classList.remove('hidden');
+      updateUserInfo();
+      updateAccountFeatures();
+      showTab('dashboard');
+    }
+
+    function signUp() {
+      const username = document.getElementById('signup-name').value.trim();
+      const email = document.getElementById('signup-email').value.trim();
+      const password = document.getElementById('signup-password').value;
+      const confirmPassword = document.getElementById('signup-confirm-password').value;
+      const accountType = document.getElementById('account-type').value;
+      if (!username || !email || !password || !confirmPassword) {
+        alert('Please fill in all fields.');
+        return;
+      }
+      if (!isValidEmail(email)) {
+        alert('Please enter a valid email address.');
+        return;
+      }
+      if (password.length < 8) {
+        alert('Password must be at least 8 characters long.');
+        return;
+      }
+      if (password !== confirmPassword) {
+        alert('Passwords do not match.');
+        return;
+      }
+      console.log('Sign-up successful, showing dashboard');
+      user = { username, email, accountType };
+      saveData();
+      document.getElementById('auth-section').classList.add('hidden');
+      document.getElementById('dashboard-section').classList.remove('hidden');
+      updateUserInfo();
+      updateAccountFeatures();
+      showTab('dashboard');
+    }
+
+    function updateUserInfo() {
+      document.getElementById('dashboard-username').textContent = user.username;
+      document.getElementById('card-username').textContent = user.username;
+      document.getElementById('profile-username').textContent = user.username;
+      document.getElementById('profile-email').textContent = user.email;
+      document.getElementById('profile-account-type').textContent = user.accountType === 'premium' ? 'Premium' : 'Normal';
+      document.getElementById('account-status').textContent = user.accountType === 'premium' ? 'Premium Account' : 'Normal Account';
+    }
+
+    function updateAccountFeatures() {
+      const isPremium = user.accountType === 'premium';
+      document.getElementById('upgrade-link').classList.toggle('hidden', isPremium);
+      document.getElementById('upgrade-btn').classList.toggle('hidden', isPremium);
+      document.getElementById('premium-info').classList.toggle('hidden', !isPremium);
+      document.getElementById('zen-water-locked').classList.toggle('hidden', isPremium);
+      document.getElementById('healing-music-locked').classList.toggle('hidden', isPremium);
+      document.getElementById('positive-energy-locked').classList.toggle('hidden', isPremium);
+      document.getElementById('nature-relaxation-locked').classList.toggle('hidden', isPremium);
+      document.getElementById('intermediate-yoga-locked').classList.toggle('hidden', isPremium);
+      document.getElementById('advanced-yoga-locked').classList.toggle('hidden', isPremium);
+      document.getElementById('journal-locked').classList.toggle('hidden', isPremium);
+      document.getElementById('playlist-3-locked').classList.toggle('hidden', isPremium);
+      document.getElementById('playlist-4-locked').classList.toggle('hidden', isPremium);
+    }
+
+    function upgradeToPremium() {
+      window.open('https://serenity.app/upgrade', '_blank');
+    }
+
+    function logOut() {
+      console.log('Logging out');
+      user = { username: 'User', email: 'user@example.com', accountType: 'normal' };
+      moodHistory = [];
+      gratitudeEntries = [];
+      meditationCount = 0;
+      yogaCount = 0;
+      assistantCount = 0;
+      chatHistory = [];
+      saveData();
+      document.getElementById('dashboard-section').classList.add('hidden');
+      document.getElementById('auth-section').classList.remove('hidden');
+      document.getElementById('signin-email').value = '';
+      document.getElementById('signin-password').value = '';
+      updateUserInfo();
+      updateAccountFeatures();
+      updateMoodHistory();
+      updateChatHistory();
+      document.getElementById('mood-count').textContent = 0;
+      document.getElementById('gratitude-count').textContent = 0;
+      document.getElementById('meditation-count').textContent = 0;
+      document.getElementById('yoga-count').textContent = 0;
+      document.getElementById('assistant-count').textContent = 0;
+    }
+
+    function showTab(tab) {
+      console.log(`Switching to tab: ${tab}`);
+      const tabs = ['dashboard', 'mood', 'meditation', 'resources', 'profile'];
+      tabs.forEach(t => {
+        const el = document.getElementById(t);
+        if (el) {
+          el.classList.add('hidden');
+          if (t === tab) el.classList.remove('hidden');
+        } else {
+          console.error(`Tab element not found: ${t}`);
+        }
+      });
+      currentTab = tab;
+      if (tab === 'meditation') updateChatHistory();
+    }
+
+    function saveMood(mood) {
+      console.log(`Selected mood: ${mood}`);
+      selectedMood = mood;
+      const buttons = document.querySelectorAll('#dashboard .grid button');
+      buttons.forEach(btn => btn.classList.remove('ring-2', 'ring-blue-500'));
+      event.target.classList.add('ring-2', 'ring-blue-500');
+    }
+
+    function saveMoodEntry() {
+      const note = document.getElementById('mood-note').value.trim();
+      if (selectedMood) {
+        moodHistory.push({ mood: selectedMood, note, date: new Date().toLocaleString() });
+        console.log('Mood entry saved:', { mood: selectedMood, note, date: new Date().toLocaleString() });
+        updateMoodHistory();
+        document.getElementById('mood-note').value = '';
+        document.getElementById('mood-count').textContent = moodHistory.length;
+        selectedMood = null;
+        document.querySelectorAll('#dashboard .grid button').forEach(btn => btn.classList.remove('ring-2', 'ring-blue-500'));
+        saveData();
+        alert('Mood saved!');
+      } else {
+        alert('Please select a mood.');
+      }
+    }
+
+    function updateMoodHistory() {
+      const historyDiv = document.getElementById('mood-history');
+      if (!historyDiv) {
+        console.error('Mood history element not found');
+        return;
+      }
+      historyDiv.innerHTML = moodHistory.length === 0 ? '<p class="text-gray-600">No mood entries yet.</p>' : '';
+      moodHistory.forEach(entry => {
+        const entryDiv = document.createElement('div');
+        entryDiv.className = 'p-4 bg-gray-100 rounded-lg mb-2';
+        entryDiv.innerHTML = `<p><strong>${entry.mood}</strong> - ${entry.date}</p><p>${entry.note || 'No note'}</p>`;
+        historyDiv.appendChild(entryDiv);
+      });
+    }
+
+    function toggleBreathing() {
+      const btn = document.getElementById('breathing-btn');
+      if (!btn) {
+        console.error('Breathing button not found');
+        return;
+      }
+      if (btn.textContent === 'Start') {
+        console.log('Starting breathing exercise');
+        btn.textContent = 'Stop';
+        breathingCycle = 0;
+        breathingTime = 0;
+        breathingInterval = setInterval(updateBreathing, 1000);
+      } else {
+        console.log('Stopping breathing exercise');
+        btn.textContent = 'Start';
+        clearInterval(breathingInterval);
+        document.getElementById('breathing-text').textContent = 'Inhale';
+        document.getElementById('breathing-count').textContent = '4';
+        document.getElementById('breathing-cycle').textContent = 'Cycle: 0/4';
+        document.getElementById('breathing-time').textContent = 'Time: 0:00';
+      }
+    }
+
+    function updateBreathing() {
+      breathingTime++;
+      const minutes = Math.floor(breathingTime / 60);
+      const seconds = breathingTime % 60;
+      document.getElementById('breathing-time').textContent = `Time: ${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
+      let count = parseInt(document.getElementById('breathing-count').textContent);
+      count--;
+      if (count === 0) {
+        const text = document.getElementById('breathing-text').textContent;
+        if (text === 'Inhale') {
+          document.getElementById('breathing-text').textContent = 'Hold';
+          count = 4;
+        } else if (text === 'Hold') {
+          document.getElementById('breathing-text').textContent = 'Exhale';
+          count = 4;
+        } else {
+          document.getElementById('breathing-text').textContent = 'Inhale';
+          count = 4;
+          breathingCycle++;
+          document.getElementById('breathing-cycle').textContent = `Cycle: ${breathingCycle}/4`;
+          if (breathingCycle === 4) {
+            document.getElementById('breathing-btn').textContent = 'Start';
+            clearInterval(breathingInterval);
+            console.log('Breathing exercise completed');
+          }
+        }
+      }
+      document.getElementById('breathing-count').textContent = count;
+    }
+
+    function saveGratitude() {
+      const entry = document.getElementById('gratitude-entry').value.trim();
+      if (entry) {
+        gratitudeEntries.push({ entry, date: new Date().toLocaleString() });
+        console.log('Gratitude entry saved:', { entry, date: new Date().toLocaleString() });
+        document.getElementById('gratitude-entry').value = '';
+        document.getElementById('gratitude-count').textContent = gratitudeEntries.length;
+        saveData();
+        alert('Gratitude entry saved!');
+      } else {
+        alert('Please write something to be grateful for.');
+      }
+    }
+
+    function sendToAssistant() {
+      const input = document.getElementById('assistant-input').value.trim();
+      if (!input) {
+        alert('Please enter how you’re feeling or a question.');
+        return;
+      }
+
+      // Add user message to chat history
+      chatHistory.push({ role: 'user', content: input, date: new Date().toLocaleString() });
+      assistantCount++;
+      document.getElementById('assistant-count').textContent = assistantCount;
+
+      // Improved mock AI responses for mental health support
+      let response = 'I’m here to listen. Could you share more about how you’re feeling?';
+      const inputLower = input.toLowerCase();
+      if (inputLower.includes('anxious') || inputLower.includes('anxiety') || inputLower.includes('stressed')) {
+        response = user.accountType === 'premium'
+          ? 'I’m sorry you’re feeling anxious. Let’s try a grounding exercise: name 5 things you can see, 4 you can touch, 3 you can hear, 2 you can smell, and 1 you can taste. Want to try it together?'
+          : 'I’m sorry you’re feeling anxious. Try a quick breathing exercise: inhale for 4 seconds, hold for 4, exhale for 4. Want to try it now?';
+      } else if (inputLower.includes('sad') || inputLower.includes('depressed') || inputLower.includes('down')) {
+        response = user.accountType === 'premium'
+          ? 'I’m here for you. Let’s reflect on something positive: write one thing you’re grateful for in the Gratitude Journal, or try a short meditation from the Relaxation Sounds. Would you like more suggestions?'
+          : 'I’m here for you. Try writing one thing you’re grateful for in the Gratitude Journal to lift your mood. Want to give it a try?';
+      } else if (inputLower.includes('happy') || inputLower.includes('good') || inputLower.includes('great')) {
+        response = 'That’s wonderful to hear! Let’s keep that positivity going. Try a Beginner Yoga session or add a gratitude note to capture this moment.';
+      } else if (inputLower.includes('tired') || inputLower.includes('exhausted')) {
+        response = user.accountType === 'premium'
+          ? 'Feeling tired can be tough. Rest is important—try listening to the Calm Ocean Waves in Relaxation Sounds or a Sleep Story in the Resources tab. Need more restful ideas?'
+          : 'Feeling tired? Try a short rest with the Calm Ocean Waves in Relaxation Sounds to recharge.';
+      } else if (inputLower.includes('angry') || inputLower.includes('frustrated')) {
+        response = user.accountType === 'premium'
+          ? 'I hear your frustration. Let’s channel that energy—try a 5-minute yoga session like Intermediate Yoga Flow or write about what’s upsetting you in the Gratitude Journal to process it. Want to explore this?'
+          : 'I hear you’re feeling frustrated. Try a quick breathing exercise: inhale for 4, hold for 4, exhale for 4. Want to try it?';
+      } else if (user.accountType === 'premium') {
+        response = 'Thanks for sharing! Let’s explore your feelings further. Try a meditation from Relaxation Sounds or a yoga session to stay centered. What’s on your mind today?';
+      }
+
+      chatHistory.push({ role: 'assistant', content: response, date: new Date().toLocaleString() });
+      updateChatHistory();
+      saveData();
+      document.getElementById('assistant-input').value = '';
+      console.log('Assistant response:', response);
+    }
+
+    function updateChatHistory() {
+      const chatContainer = document.getElementById('chat-container');
+      if (!chatContainer) {
+        console.error('Chat container not found');
+        return;
+      }
+      chatContainer.innerHTML = chatHistory.length === 0 ? '<p class="text-gray-600">Start a conversation with the Mindful AI Assistant.</p>' : '';
+      chatHistory.forEach(entry => {
+        const messageDiv = document.createElement('div');
+        messageDiv.className = entry.role === 'user' ? 'chat-bubble-user' : 'chat-bubble-ai';
+        messageDiv.innerHTML = `<p><strong>${entry.role === 'user' ? user.username : 'Assistant'}</strong> (${entry.date}): ${entry.content}</p>`;
+        chatContainer.appendChild(messageDiv);
+      });
+      chatContainer.scrollTop = chatContainer.scrollHeight;
+    }
+
+    function markYogaCompleted(session) {
+      if ((session === 'Intermediate Yoga Flow' || session === 'Advanced Yoga Practice') && user.accountType !== 'premium') {
+        alert('This yoga session is a premium feature. Upgrade to access!');
+        return;
+      }
+      yogaCount++;
+      document.getElementById('yoga-count').textContent = yogaCount;
+      saveData();
+      alert(`${session} marked as completed!`);
+      console.log(`Yoga session completed: ${session}`);
+    }
+
+    function openJournalPrompt() {
+      if (user.accountType !== 'premium') {
+        alert('Guided Journals are a premium feature. Upgrade to access!');
+        return;
+      }
+      window.open('https://positivepsychology.com/daily-affirmations/', '_blank');
+    }
+
+    function openSleepStories() {
+      window.open('https://www.youtube.com/watch?v=faPxLYIKyNQ', '_blank');
+    }
+
+    function openSelfCare() {
+      window.open('https://www.helpguide.org/articles/mental-health/building-better-mental-health.htm', '_blank');
+    }
+
+    function editProfile() {
+      alert('Edit profile feature: Update your details here (demo).');
+    }
+  </script>
+</body>
+</html>
